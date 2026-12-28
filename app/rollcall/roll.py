@@ -454,7 +454,8 @@ def read_containers(host, areas):
             match = pattern.match(name)
             if match:
                 items[match.group(1)[:12]] = {}
-    if not looked:
+    # With the older control groups Docker makes its folder only for the first container.
+    if not looked and reason != "not_there":
         raise Unreadable(reason)
     if not items:
         # Docker runs, but no container can be seen. It may have none, or this

@@ -777,6 +777,53 @@ class Life(unittest.TestCase):
             self.assertEqual((view["past"], view["call"]["dark"]), ([], 0))
             self.assertEqual((self.missing(), view["call"]["aside"]), ([key], [key] if aside else []))
 
+    def test_a_number_the_old_list_never_had_keeps_nothing_open(self):
+        nas, away = self.host.nas, {}
+        nas["broken"]["space:/Volume2"] = "too_slow"
+        self.engine.look()
+        nas["broken"].clear()
+
+        def late(nas):
+            away.update({part: nas[part].pop("Volume2") for part in ("volumes", "folders")})
+        self.restart(late)
+        self.go_on(15 * MINUTE)
+        self.assertEqual(self.missing(), ["volumes:Volume2:gone"])
+        for part, content in away.items():
+            nas[part]["Volume2"] = content
+        self.go_on(HOUR)
+        call = self.engine.view()["call"]
+        self.assertEqual((call["all_there"], call["dark"], self.missing()), (True, 0, []))
+
+    def test_a_docker_without_containers_does_not_keep_a_roll_call_going(self):
+        nas = self.host.nas
+        docker, engine = nas["services"].pop("docker"), nas["apps"].pop("DockerEngine")
+        nas["containers"] = []
+        self.engine.look()
+        self.restart()
+        self.go_on(HOUR)
+        nas["services"]["docker"], nas["apps"]["DockerEngine"] = docker, engine
+        self.go_on(DAY + HOUR)
+        self.assertTrue(self.engine.view()["call"]["over"])
+
+    def test_what_hung_under_a_cause_that_is_back_counts_by_itself(self):
+        self.engine.look()
+        volume, folders = self.host.nas["volumes"]["Volume2"], self.host.nas["folders"]["Volume2"]
+
+        def lose(nas):
+            del nas["volumes"]["Volume2"], nas["folders"]["Volume2"]
+        self.restart(lose)
+        self.go_on(HOUR)
+        self.assertEqual((self.missing(), self.engine.view()["call"]["dark"]), (["volumes:Volume2:gone"], 0))
+        self.host.nas["volumes"]["Volume2"], self.host.nas["folders"]["Volume2"] = volume, folders
+        self.host.nas["broken"]["/Volume2"] = "too_slow"
+        self.go_on(HOUR)
+        call = self.engine.view()["call"]
+        self.assertEqual((self.missing(), call["all_there"], call["dark"]), ([], False, 1))
+        self.host.nas["broken"].clear()
+        self.go_on(LOOK_EVERY)
+        call = self.engine.view()["call"]
+        self.assertEqual((self.missing(), call["all_there"], call["dark"]), ([], True, 0))
+
     def test_a_list_the_owner_chose_survives_a_dark_look(self):
         self.engine.look()
         self.go_on(HOUR)

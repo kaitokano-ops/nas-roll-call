@@ -104,6 +104,14 @@ class Reading(unittest.TestCase):
         nas["docker_place"] = "/somewhere/else"
         self.assertEqual(look(nas)["areas"]["containers"]["why"], "maybe_none")
 
+    def test_older_control_groups_without_a_container(self):
+        """There Docker makes its folder only when the first container starts."""
+        nas = everyday()
+        nas["docker_place"], nas["broken"]["/sys/fs/cgroup/system.slice"] = "/somewhere/else", "not_there"
+        self.assertEqual(look(nas)["areas"]["containers"]["why"], "maybe_none")
+        nas["broken"]["/sys/fs/cgroup/system.slice"] = "not_allowed"
+        self.assertEqual(look(nas)["areas"]["containers"]["why"], "not_allowed")
+
     def test_docker_switched_off_is_not_the_same_as_no_docker(self):
         for state in ("off", "gone", "dead"):
             nas = everyday()

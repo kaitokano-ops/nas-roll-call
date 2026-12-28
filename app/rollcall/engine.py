@@ -222,7 +222,7 @@ class Engine:
         something may be missing in there.
         """
         return (self._all_there() and self._settled_for(self.state["call"]) >= WATCHED
-                and not any(b["when"] == "now" and b["why"] != "random"
+                and not any(b["when"] == "now" and b["why"] not in ("random", "maybe_none")
                             for b in self.state["call"]["result"]["blind"]))
 
     # -- quiet times -----------------------------------------------------------------------
@@ -521,9 +521,11 @@ class Engine:
             }
             if call:
                 left = max(0, int(self._due(call) - self._settled_for(call)))
+                # A line hangs under its cause. When that one is back, the line counts by itself.
+                causes = {c["key"] for c in call["dark"] + (call["result"] or {}).get("changes", [])}
                 view["call"] = dict(call, next_in=left if call["stage"] != "done" else None,
                                     all_there=self._all_there(), over=self._over(), dark=len(
-                                        [c for c in call["dark"] if not c.get("under")]))
+                                        [c for c in call["dark"] if c.get("under") not in causes]))
                 for inner in ("mark", "boot", "moment", "newest", "used_id", "seen"):
                     view["call"].pop(inner)
             return view
@@ -738,7 +740,9 @@ def _in_the_dark(area, name, facts, result):
     """Could this thing not be seen in the look behind this result?"""
     # What moved or is there twice needs both volumes, a port only its side of the border.
     volumes = {name.partition("/")[0], facts.get("other") or facts.get("now")}
-    return any(b["area"] == area and ("name" not in b or volumes & {b["name"], b.get("was", b["name"])})
+    # Only what is hidden now counts. What the old list did not know stays unknown for good.
+    return any(b["when"] == "now" and b["area"] == area
+               and ("name" not in b or volumes & {b["name"], b.get("was", b["name"])})
                and ("from" not in b or int(name) >= b["from"]) for b in result["blind"])
 
 
