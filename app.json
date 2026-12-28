@@ -1,0 +1,18 @@
+{
+  "id": "nas-roll-call",
+  "name": "NAS Roll Call",
+  "publisher": "evastrike",
+  "maintainer": "evastrike <@CONTACT@>",
+  "official": "@REPOSITORY_URL@",
+  "help": "@SITE_URL@",
+  "privacy": "@SITE_URL@privacy.html",
+  "category": ["Utilities"],
+  "low_version": "TOS7.0",
+  "summary": "Shows what came back after a NAS update or restart",
+  "description": [
+    "NAS Roll Call keeps a list of the volumes, folders, apps, services, open",
+    "ports and addresses of your NAS. After a restart or a new TOS version it",
+    "compares the NAS with the list from before and names what is missing.",
+    "It only looks and compares. It changes nothing and sends nothing."
+  ]
+}

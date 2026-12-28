@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>NAS Roll Call</title>
+  <rect x="72" y="40" width="368" height="432" rx="44" fill="#17566b"/>
+  <rect x="104" y="72" width="304" height="368" rx="20" fill="#f4f8f9"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
+    <path d="M140 156l20 20 36-40" stroke="#2f7d6b"/>
+    <path d="M140 256l20 20 36-40" stroke="#2f7d6b"/>
+    <circle cx="168" cy="358" r="22" stroke="#c46a00" stroke-width="16"/>
+    <path d="M240 158h124M240 258h88" stroke="#17566b"/>
+    <path d="M240 358h108" stroke="#17566b" stroke-dasharray="2 34"/>
+  </g>
+</svg>

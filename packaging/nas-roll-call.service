@@ -1,0 +1,38 @@
+[Unit]
+Description=NAS Roll Call - what came back after an update or restart
+# The program lies on a data volume. tnas-mntdata is the TOS service that mounts it.
+After=network.target tnas-mntdata.service
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+[Service]
+User=nas-roll-call
+Group=allusers
+Type=simple
+WorkingDirectory=-/usr/local/nas-roll-call
+# At power-on the volume can come a little later than this service. Wait for it, and
+# give the reason in the journal when it does not come within 140 seconds.
+ExecStartPre=/bin/sh -c 'n=0; until test -x /usr/local/nas-roll-call/bin/nas-roll-call; do n=$$((n+1)); if test $$n -ge 70; then ls -l /usr/local/nas-roll-call/bin/nas-roll-call; exit 1; fi; sleep 2; done'
+ExecStart=/usr/local/nas-roll-call/bin/nas-roll-call
+TimeoutStartSec=150
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# On TOS /var/api leads to /tmp/api, which is made anew after each start.
+ReadWritePaths=-/usr/local/nas-roll-call/data -/var/api -/tmp
+LimitNOFILE=4096
+MemoryMax=256M
+CPUQuota=50%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

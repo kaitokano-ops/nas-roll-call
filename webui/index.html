@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NAS Roll Call</title>
+<link rel="stylesheet" href="styles.css?v=@VERSION@">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand" id="brand">NAS Roll Call</strong>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <span class="machine" id="machine"></span>
+</header>
+<p class="trouble" id="trouble" role="alert" hidden></p>
+<main id="main" tabindex="-1"></main>
+<dialog id="dialog"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript>This page needs JavaScript.</noscript>
+<script src="strings.js?v=@VERSION@"></script>
+<script src="app.js?v=@VERSION@"></script>
+</body>
+</html>

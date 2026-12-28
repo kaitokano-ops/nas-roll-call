@@ -1,0 +1,49 @@
+#!/bin/bash
+# Runs after removal. Only paths of this app are touched. An update keeps the data.
+set -e
+
+APP_ID="nas-roll-call"
+APP="/usr/local/${APP_ID}"
+
+# TOS keeps the real folder at /Volume<number>/@apps/<id> and a link in
+# /usr/local. dpkg has already removed the link when this script runs.
+clean() {
+    local folder="$1"
+    [ -d "${folder}" ] || return 0
+    [ "$(basename "${folder}")" = "${APP_ID}" ] || return 0
+    rm -rf "${folder}/data" "${folder}/webui" "${folder}/webui.new" 2>/dev/null || true
+    # Empty folders that dpkg could not remove, and notes that TOS itself makes.
+    find "${folder}" -mindepth 1 -type d -empty -delete 2>/dev/null || true
+    if [ -z "$(find "${folder}" -mindepth 1 -maxdepth 1 ! -name install_data.json ! -name ROUTER ! -name .userid 2>/dev/null)" ]; then
+        rm -f "${folder}/install_data.json" "${folder}/ROUTER" "${folder}/.userid" 2>/dev/null || true
+        rmdir "${folder}" 2>/dev/null || true
+    fi
+}
+
+case "$1" in
+    remove|purge)
+        rm -f "/etc/systemd/system/${APP_ID}.service" \
+              "/etc/systemd/system/multi-user.target.wants/${APP_ID}.service" 2>/dev/null || true
+        rm -f "/var/api/${APP_ID}.sock" 2>/dev/null || true
+        for link in "/usr/lib/systemd/system/${APP_ID}.service" "/usr/www/${APP_ID}"; do
+            if [ -L "${link}" ]; then
+                rm -f "${link}" 2>/dev/null || true
+            fi
+        done
+        if [ ! -L "${APP}" ]; then
+            clean "${APP}"
+        fi
+        # Which volume held the app is not known any more, so each is asked for this
+        # one folder.
+        for folder in /Volume[0-9]*/@apps/"${APP_ID}"; do
+            clean "${folder}"
+        done
+        if [ -L "${APP}" ] && [ ! -e "${APP}" ]; then
+            rm -f "${APP}" 2>/dev/null || true
+        fi
+        systemctl daemon-reload 2>/dev/null || true
+        systemctl reset-failed "${APP_ID}.service" 2>/dev/null || true
+        ;;
+esac
+
+exit 0

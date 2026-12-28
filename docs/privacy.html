@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS Roll Call: privacy policy / NAS 点名：隐私政策</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="#en">English</a><a href="#zh">简体中文</a><a href="./">Help / 帮助</a></nav>
+<h1 id="en">Privacy policy – NAS Roll Call 1.0.0</h1>
+<p>Applies to NAS Roll Call version 1.0.0 for TOS 7. Publisher: evastrike. Contact: <a href="https://github.com/kaitokano-ops/nas-roll-call/issues">https://github.com/kaitokano-ops/nas-roll-call/issues</a></p>
+<p><b>In short:</b> the app keeps lists about your NAS on your NAS. It sends nothing to anyone.</p>
+<h2>1. What is stored, and why</h2>
+<p>The app has to remember how your NAS looked before a restart. It stores only this:</p>
+<div class="scroll"><table>
+<tr><th>What</th><th>Example</th><th>Why</th></tr>
+<tr><td>Volumes and disk groups</td><td>name, size, free space, type and number of the file system, read-only or not; kind and state of a disk group, number of its disks</td><td>to notice a missing, swapped or full volume</td></tr>
+<tr><td>Names of top folders on each volume</td><td>"Photos"</td><td>to notice missing or doubled folders</td></tr>
+<tr><td>Installed apps</td><td>id, version, volume</td><td>to notice missing or moved apps</td></tr>
+<tr><td>System services and containers</td><td>name, state, number of the account they run under; short container number</td><td>to notice what does not run</td></tr>
+<tr><td>Open TCP ports</td><td>8096, the service behind it and the number of its account</td><td>to notice pages that no longer answer</td></tr>
+<tr><td>Network addresses of the NAS in your network, name of the network card, gateway</td><td>192.168.1.20, eth0</td><td>to notice a new address</td></tr>
+<tr><td>State of file services, SSH and firewall</td><td>on, port 9222</td><td>to notice changed settings</td></tr>
+<tr><td>NAS model, TOS version, running time, a random number that Linux gives each start</td><td>F4-424</td><td>to notice an update or a restart</td></tr>
+<tr><td>Time and reason of each list</td><td>saved by you</td><td>to find the right one again</td></tr>
+<tr><td>What you type or tick yourself</td><td>note, "That was me"</td><td>to show it again</td></tr>
+</table></div>
+<p>To see which app a system service belongs to, the app looks at the start command of the service for the name of an app. The command itself is not stored and not written to a log.</p>
+<p>The language you choose is kept in your browser, not on the NAS.</p>
+<p><b>Not read and not stored:</b> contents of your files, names of files, user names, passwords, e-mail addresses, serial numbers, hardware (MAC) addresses, logs, and the data of other apps.</p>
+<p>When you use the page, TOS checks your session. The app only checks that one is present. It is never stored or written to a log.</p>
+<h2>2. How long it is kept</h2>
+<p>At most 60 lists, for 30, 90, 180 or 365 days (your choice, 180 at first), and the last 20 finished roll calls. Older ones are deleted by the app. The newest list, and the list an open roll call needs, stay.</p>
+<h2>3. Your rights and choices</h2>
+<p>All in the app, without asking anyone:</p>
+<ul><li><b>See:</b> <i>Saved lists</i> and <i>Past roll calls</i> show times, counts and differences. <i>Settings › Download everything (JSON)</i> holds the full lists</li><li><b>Take with you:</b> the same download</li><li><b>Delete one list:</b> <i>Saved lists › Delete</i></li><li><b>Delete everything:</b> <i>Settings › Delete all lists</i></li><li><b>Correct:</b> save a new list, or end the roll call</li></ul>
+<h2>4. How it is protected</h2>
+<ul><li>The files lie in the app's own folder, readable only for the account of the app (rights 0700 and 0600).</li><li>The app runs without administrator rights and opens no network port. From the network its page can be reached only through TOS, after signing in.</li><li>Inside the NAS, other installed apps could reach the local connection between TOS and this app and read the lists there. Install only apps you trust.</li><li>The report for support requests is made in your browser. It hides addresses and folder names unless you decide otherwise. You decide whether to send it to anyone.</li></ul>
+<h2>5. Sharing with others</h2>
+<p>None. The app makes no connection to the internet, has no advertising, no statistics and no account.</p>
+<h2>6. Deletion when you remove the app</h2>
+<p>Removing the app deletes all its data, also when TOS offers to keep settings. Download your data before, if you want it.</p>
+<h2>7. Changes</h2>
+<p>A new version of this policy comes with a new version of the app and is listed in the changelog.</p>
+<hr>
+<h1 id="zh">隐私政策 – NAS 点名 1.0.0</h1>
+<p>适用于 TOS 7 上的 NAS 点名 1.0.0 版。发布者：evastrike。联系方式：<a href="https://github.com/kaitokano-ops/nas-roll-call/issues">https://github.com/kaitokano-ops/nas-roll-call/issues</a></p>
+<p><b>一句话：</b> 清单只存在你自己的 NAS 上，不发给任何人。</p>
+<h2>1. 存什么，为什么</h2>
+<p>应用要记住 NAS 重启前的样子，所以只存这些：</p>
+<div class="scroll"><table>
+<tr><th>内容</th><th>例子</th><th>用途</th></tr>
+<tr><td>存储卷和磁盘组</td><td>名字、大小、剩余空间、文件系统的类型和编号、是不是只读；磁盘组的类型、状态和硬盘数量</td><td>发现存储卷不见了、换了盘或满了</td></tr>
+<tr><td>每个存储卷最上层文件夹的名字</td><td>“Photos”</td><td>发现文件夹不见了或多出一份</td></tr>
+<tr><td>已安装的应用</td><td>标识、版本、所在的卷</td><td>发现应用不见了或换了位置</td></tr>
+<tr><td>系统服务和容器</td><td>名字、状态、运行账号的编号；容器的短编号</td><td>发现哪些没在运行</td></tr>
+<tr><td>开着的 TCP 端口</td><td>8096，用它的服务和运行账号的编号</td><td>发现打不开的网页</td></tr>
+<tr><td>NAS 在你网络里的地址、网卡名称和网关</td><td>192.168.1.20，eth0</td><td>发现地址变了</td></tr>
+<tr><td>文件服务、SSH、防火墙的状态</td><td>开着，端口 9222</td><td>发现设置变了</td></tr>
+<tr><td>NAS 型号、TOS 版本、已运行时间、Linux 每次启动给的随机编号</td><td>F4-424</td><td>发现更新或重启</td></tr>
+<tr><td>每份清单的时间和原因</td><td>你存的</td><td>方便找到要用的那份</td></tr>
+<tr><td>你自己输入或勾选的内容</td><td>备注、“是我自己改的”</td><td>之后再显示给你看</td></tr>
+</table></div>
+<p>为了知道一个系统服务属于哪个应用，会在它的启动命令里找应用的名字。命令本身不保存，也不写进日志。</p>
+<p>你选的语言存在浏览器里，不存在 NAS 上。</p>
+<p><b>不读也不存：</b> 文件内容、文件名、用户名、密码、邮箱、序列号、网卡（MAC）地址、日志、其他应用的数据。</p>
+<p>打开页面时由 TOS 检查你的登录状态，应用只看有没有登录信息。登录信息不保存，也不写进日志。</p>
+<h2>2. 存多久</h2>
+<p>最多 60 份清单，保留 30、90、180 或 365 天（由你选，默认 180 天），另加最近 20 次结束了的点名。更早的由应用自动删除。最新的一份，以及正在进行的点名要用的那份会留着。</p>
+<h2>3. 你能做什么</h2>
+<p>都可以在应用里自己完成，不用找任何人：</p>
+<ul><li><b>查看：</b> “存好的清单”和“以前的点名”显示时间、数量和不同之处。完整的清单在“设置”里的“下载全部数据（JSON）”里</li><li><b>带走：</b> 用同一个下载</li><li><b>删一份：</b> “存好的清单”里的“删除”</li><li><b>全部删除：</b> “设置”里的“删除所有清单”</li><li><b>更正：</b> 重新存一份清单，或结束点名</li></ul>
+<h2>4. 怎样保护</h2>
+<ul><li>文件放在应用自己的文件夹里，只有应用自己的账号能读（权限 0700 和 0600）。</li><li>应用没有管理员权限，不开任何网络端口。从网络上只能登录 TOS 之后打开页面。</li><li>在 NAS 内部，其他已安装的应用有可能连到 TOS 与本应用之间的本地通道，读到清单。请只安装你信任的应用。</li><li>求助用的报告在你的浏览器里生成，默认隐藏地址和文件夹名。要不要发给别人由你决定。</li></ul>
+<h2>5. 与他人共享</h2>
+<p>没有。应用不连接互联网，没有广告，没有统计，也不需要账号。</p>
+<h2>6. 卸载时的删除</h2>
+<p>卸载应用会删掉它的全部数据，即使 TOS 提供保留设置的选项也一样。需要的话，请先下载数据。</p>
+<h2>7. 变更</h2>
+<p>政策有变化时，会随应用的新版本一起发布，并写进更新记录。</p>
+</body>
+</html>

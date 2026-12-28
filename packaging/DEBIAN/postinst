@@ -1,0 +1,115 @@
+#!/bin/bash
+# Runs after installation and after each update.
+#   $1 = configure, $2 = version that was installed before (empty when new)
+set -e
+
+APP_ID="nas-roll-call"
+APP="/usr/local/${APP_ID}"
+UNIT="/etc/systemd/system/${APP_ID}.service"
+
+case "$1" in
+    configure)
+        ;;
+    abort-upgrade)
+        # The update was called off. The version that is there goes on.
+        if systemctl is-enabled --quiet "${APP_ID}.service" 2>/dev/null; then
+            systemctl start "${APP_ID}.service" || true
+        fi
+        exit 0
+        ;;
+    abort-remove|abort-deconfigure)
+        systemctl enable "${APP_ID}.service" || true
+        systemctl start "${APP_ID}.service" || true
+        exit 0
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+# --- folder for the saved lists ---------------------------------------------
+# TOS makes the account of the app, sometimes only after this script has run.
+# Without the account the folder is opened for the main group of TOS apps with
+# the sticky bit. The service then makes its own closed folder inside.
+if [ -L "${APP}/data" ]; then
+    echo "${APP_ID}: ${APP}/data must not be a link" >&2
+    exit 1
+fi
+mkdir -p "${APP}/data"
+if id "${APP_ID}" >/dev/null 2>&1; then
+    chown "${APP_ID}" "${APP}/data" || true
+    chmod 0700 "${APP}/data"
+    # From here on nobody else can write in there. A list folder that was made
+    # under an older account number goes to the present account.
+    for folder in "${APP}/data"/store*; do
+        if [ -L "${folder}" ]; then
+            rm -f "${folder}"
+        elif [ -d "${folder}" ]; then
+            chown -R -P -h "${APP_ID}" "${folder}" || true
+        fi
+    done
+elif getent group allusers >/dev/null 2>&1; then
+    chgrp allusers "${APP}/data" || true
+    chmod 1770 "${APP}/data"
+fi
+
+# --- page ---------------------------------------------------------------------
+# Unpacked next to the old one and then swapped, so a failure leaves the old page.
+NEW="${APP}/webui.new"
+rm -rf "${NEW}"
+mkdir -p "${NEW}"
+if tar -xjf "${APP}/webui.bz2" -C "${NEW}" && [ -f "${NEW}/index.html" ]; then
+    # Same size and same time would let browsers keep the old page.
+    touch "${NEW}/index.html"
+    chmod -R u=rwX,go=rX "${NEW}"
+    if [ -d "${APP}/webui" ] && [ ! -L "${APP}/webui" ]; then
+        rm -rf "${APP}/webui"
+    fi
+    if [ -e "${APP}/webui" ]; then
+        cp "${NEW}"/* "${APP}/webui/"
+        rm -rf "${NEW}"
+    else
+        mv "${NEW}" "${APP}/webui"
+    fi
+else
+    rm -rf "${NEW}"
+    echo "${APP_ID}: the page could not be unpacked" >&2
+    if [ -n "$2" ]; then
+        # The old page is still there, so the service may go on as well.
+        systemctl start "${APP_ID}.service" || true
+    fi
+    exit 1
+fi
+
+# --- folder for the socket ------------------------------------------------------
+# TOS keeps it in memory behind a link and makes it at each start. This makes
+# that one folder when it is missing, and never changes one that is there.
+if [ ! -d /var/api ]; then
+    PLACE=/var/api
+    if [ -L /var/api ]; then
+        PLACE="$(readlink /var/api)"
+        case "${PLACE}" in
+            /*) ;;
+            *) PLACE="/var/${PLACE}" ;;
+        esac
+    fi
+    mkdir -m 1777 "${PLACE}" 2>/dev/null \
+        || echo "${APP_ID}: ${PLACE} is missing, the service will try again" >&2
+fi
+
+# --- service ----------------------------------------------------------------------
+# A real file and not a link: at power-on systemd reads its units before the data
+# volume is there, and a link into the volume would be skipped.
+rm -f "${UNIT}"
+cp "${APP}/init.d/${APP_ID}.service" "${UNIT}"
+chmod 0644 "${UNIT}"
+systemctl daemon-reload || true
+systemctl enable "${APP_ID}.service" || true
+if id "${APP_ID}" >/dev/null 2>&1; then
+    systemctl reset-failed "${APP_ID}.service" 2>/dev/null || true
+    systemctl restart "${APP_ID}.service" || true
+else
+    echo "${APP_ID}: TOS has not made the account yet. Please press Enable in the App Center." >&2
+fi
+
+exit 0

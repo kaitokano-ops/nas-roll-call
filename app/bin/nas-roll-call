@@ -1,0 +1,11 @@
+#!/usr/bin/python3 -I
+"""NAS Roll Call service. Started by systemd, see init.d/nas-roll-call.service."""
+
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/local/nas-roll-call/lib")
+
+from rollcall.main import main  # noqa: E402
+
+sys.exit(main())

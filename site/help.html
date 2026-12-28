@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS Roll Call: help / NAS 点名：帮助</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="#en">English</a><a href="#zh">简体中文</a><a href="privacy.html">Privacy / 隐私</a><a href="@REPOSITORY_URL@">Source code / 源代码</a></nav>
+
+<main id="en">
+<h1>NAS Roll Call</h1>
+<p>Shows what came back after a TOS update or restart, and what did not. Version @VERSION@, for TOS 7.</p>
+<p><img src="images/roll-call.jpg" alt="A roll call after an update: Docker Engine does not run, the NAS has a new address" width="1280" height="738"></p>
+<p class="soft">The picture shows an invented NAS.</p>
+
+<h2>First use</h2>
+<p>Open the app once after installing. It writes the first list within seconds and keeps it up to date by itself. If the page says that the service does not answer, press <b>Enable</b> in the App Center once. By default only administrators can open it.</p>
+
+<h2>After an update or restart</h2>
+<ol>
+<li>Open <b>NAS Roll Call</b>. If TOS did not start it, open the App Center and press <b>Enable</b>. The comparison still works, because the list from before is saved.</li>
+<li>During the first 10 minutes many things are still starting. The app waits, compares, and compares again later. <b>Call the roll now anyway</b> gives an early look.</li>
+<li>Go through the lines from the top. Each one says where to look.</li>
+<li>Changed something yourself? Press <b>That was me</b>.</li>
+<li>Go through the checklist. No app without full rights can see those things.</li>
+<li>When all is well, press <b>All fine, end the roll call</b>. The way the NAS is now becomes the new normal.</li>
+</ol>
+
+<h2>Before an update</h2>
+<p>You do not have to do anything. If you stop apps yourself long before an update, save a list first. If you want to compare with this very moment, press <b>Save a list now</b>. A list you saved in the last 24 hours before the restart is used first.</p>
+
+<h2>What the words mean</h2>
+<div class="scroll"><table>
+<tr><th>Words</th><th>Meaning</th></tr>
+<tr><td>34 of 47 answered</td><td>47 things were on the list from before, 34 of them were found. If something was found but is different, it has its own line.</td></tr>
+<tr><td>4 more things come with it</td><td>Results of the same cause, for example the ports of an app that does not run.</td></tr>
+<tr><td>Back again</td><td>Did not answer earlier, answers now. Slow starters end up here.</td></tr>
+<tr><td>Could not compare</td><td>The app could not read this. It does not mean that something is missing.</td></tr>
+</table></div>
+
+<h2>Questions</h2>
+<p><b>Does it repair anything?</b> No. It only looks and compares.</p>
+<p><b>Is it a backup?</b> No. It knows the names of your top folders, not what is in them.</p>
+<p><b>Does it tell me by e-mail?</b> No. It sends nothing. Open it after an update.</p>
+<p><b>What does it not see?</b> File contents, folder rights, backup jobs, VPN, names of containers, USB volumes, IPv6 addresses, UDP ports, ports from about 32768 upwards, and services that start and stop by themselves.</p>
+<p><b>A service is listed, but everything works.</b> TOS updates sometimes rename services. Press <b>That was me</b> or end the roll call.</p>
+<p><b>The page says it cannot reach its service.</b> Press <b>Disable</b> and then <b>Enable</b> in the App Center.</p>
+<p><b>What happens when I remove the app?</b> All its lists are deleted. <b>Settings › Download everything (JSON)</b> saves them before.</p>
+<p><b>Something else?</b> <a href="@REPOSITORY_URL@/issues">Ask here</a>. The report in the app helps. It hides addresses and folder names.</p>
+</main>
+
+<hr>
+
+<section id="zh" lang="zh-CN">
+<h1>NAS 点名</h1>
+<p>TOS 更新或重启以后，告诉你哪些回来了、哪些没回来。版本 @VERSION@，适用于 TOS 7。</p>
+
+<h2>第一次使用</h2>
+<p>装好以后打开一次应用。它几秒钟内存下第一份清单，以后自己更新。如果页面说后台没有回应，就到应用中心点一次“<b>启用</b>”。默认只有管理员能打开。</p>
+
+<h2>更新或重启以后</h2>
+<ol>
+<li>打开“<b>NAS 点名</b>”。如果 TOS 没有启动它，请到应用中心点“<b>启用</b>”。之前的清单已经存好，照样能比。</li>
+<li>开头 10 分钟很多东西还在启动。应用会先等，再核对，过一阵再核对一次。想早点看，就点“<b>不等了，现在就点名</b>”。</li>
+<li>从上往下看，每一条都写了该去哪里看。</li>
+<li>是你自己改的，就点“<b>是我自己改的</b>”。</li>
+<li>照着勾选单看一遍。没有完整权限的应用都看不到那些东西。</li>
+<li>没有问题了，就点“<b>没问题了，结束点名</b>”。以后就以现在的样子为准。</li>
+</ol>
+
+<h2>更新之前</h2>
+<p>什么都不用做。如果你打算在更新前很久就自己停掉应用，请先存一份清单。想从这一刻开始比，可以点“<b>现在存一份</b>”。重启前 24 小时内你自己存的清单会优先使用。</p>
+
+<h2>这些话是什么意思</h2>
+<div class="scroll"><table>
+<tr><th>文字</th><th>意思</th></tr>
+<tr><td>47 项里有 34 项应声</td><td>之前的清单上有 47 项，其中 34 项找到了。找到了但有变化的，会单独列出一条。</td></tr>
+<tr><td>连带 4 项</td><td>同一个原因造成的，比如没在运行的应用的端口。</td></tr>
+<tr><td>又回来了</td><td>先前没应声，现在应声了。启动慢的会出现在这里。</td></tr>
+<tr><td>没法比较的</td><td>应用读不到这一项，不代表少了东西。</td></tr>
+</table></div>
+
+<h2>常见问题</h2>
+<p><b>它会修理吗？</b>不会，只看、只比较。</p>
+<p><b>它是备份吗？</b>不是。它只知道最上层文件夹的名字，不知道里面有什么。</p>
+<p><b>会发邮件通知吗？</b>不会，它什么都不往外发。更新以后请自己打开看。</p>
+<p><b>哪些东西它看不到？</b>文件内容、文件夹权限、备份任务、VPN、容器的名字、USB 存储卷、IPv6 地址、UDP 端口、大约 32768 以上的端口，以及自己启动又自己结束的服务。</p>
+<p><b>列出了一个服务，可是一切正常？</b>TOS 更新有时会给服务改名。点“<b>是我自己改的</b>”或结束点名就行。</p>
+<p><b>页面说连不上服务？</b>到应用中心点“<b>停用</b>”，再点“<b>启用</b>”。</p>
+<p><b>卸载会怎样？</b>所有清单都会删掉。想留着，请先到“设置”里点“<b>下载全部数据（JSON）</b>”。</p>
+<p><b>其他问题？</b><a href="@REPOSITORY_URL@/issues">在这里提问</a>。附上应用里的报告会有帮助，报告默认隐藏地址和文件夹名。</p>
+</section>
+</body>
+</html>

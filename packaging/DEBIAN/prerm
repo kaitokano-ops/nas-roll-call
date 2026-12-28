@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runs before removal and before each update. Nothing here may stop dpkg.
+set -e
+
+APP_ID="nas-roll-call"
+
+case "$1" in
+    remove|deconfigure)
+        systemctl stop "${APP_ID}.service" 2>/dev/null || true
+        systemctl disable "${APP_ID}.service" 2>/dev/null || true
+        ;;
+    upgrade|failed-upgrade)
+        # The new postinst starts the service again.
+        systemctl stop "${APP_ID}.service" 2>/dev/null || true
+        ;;
+esac
+
+exit 0

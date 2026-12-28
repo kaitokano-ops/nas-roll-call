@@ -1,0 +1,39 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python3 tools/site.py
+      - run: python3 -B -m unittest discover -s tests
+      - run: python3 tools/build.py
+      - run: python3 tools/check_package.py dist/*.deb
+
+  # Installs the package on a real Linux with systemd and dpkg, with the app on a
+  # volume of its own like on TOS. This is not a TOS system.
+  linux:
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-latest, platform: x86_64}
+          - {runner: ubuntu-24.04-arm, platform: aarch64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build.py
+      - run: sudo bash tools/linux_test.sh dist/nas-roll-call_${{ matrix.platform }}.deb

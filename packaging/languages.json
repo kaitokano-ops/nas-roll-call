@@ -1,0 +1,132 @@
+{
+ "zh-cn": {
+  "name": "NAS 点名",
+  "descript": "TOS 更新或重启以后，告诉你哪些回来了、哪些没回来。它平时记下存储卷、文件夹、应用、服务、开着的端口和网络地址，事后逐项核对，用大白话说明少了什么、该去哪里看。</br>它只看、只比较，不改任何设置，不修理，也不把数据发到任何地方。",
+  "release_note": "1. 首次发布。"
+ },
+ "zh-hk": {
+  "name": "NAS 點名",
+  "descript": "TOS 更新或重新啟動後，告訴你哪些回來了、哪些沒有回來。它平時記下儲存卷、資料夾、應用、服務、開啟的連接埠和網絡地址，事後逐項核對，說明少了什麼、該到哪裏查看。</br>它只查看和比較，不更改任何設定，不修理，也不會把資料傳到任何地方。介面為英文和簡體中文。",
+  "release_note": "1. 首次發佈。"
+ },
+ "en-us": {
+  "name": "NAS Roll Call",
+  "descript": "Shows what came back after a TOS update or restart, and what did not. It keeps a list of your volumes, folders, apps, services, open ports and addresses, compares it with the NAS afterwards and tells you in plain words what is missing and where to look.</br>It only looks and compares. It changes nothing, repairs nothing and sends nothing.",
+  "release_note": "1. First release."
+ },
+ "ko-kr": {
+  "name": "NAS Roll Call",
+  "descript": "TOS 업데이트나 재시작 후 무엇이 정상으로 돌아왔고 무엇이 돌아오지 않았는지 보여 줍니다. 볼륨, 폴더, 앱, 서비스, 열린 포트, 네트워크 주소를 이전 목록과 비교합니다.</br>확인하고 비교만 합니다. 설정을 바꾸지 않으며 데이터를 외부로 보내지 않습니다. 화면은 영어와 중국어(간체)로 제공됩니다.",
+  "release_note": "1. 첫 번째 릴리스입니다."
+ },
+ "ja-jp": {
+  "name": "NAS 点呼",
+  "descript": "TOS の更新や再起動のあと、何が元どおり動いていて、何が戻っていないかを表示します。ボリューム、フォルダー、アプリ、サービス、開いているポート、ネットワークアドレスを、前の一覧と比べます。</br>見て比べるだけのアプリです。設定の変更や修復は行わず、データをどこにも送りません。画面は英語と簡体字中国語です。",
+  "release_note": "1. 最初のリリースです。"
+ },
+ "de-de": {
+  "name": "NAS Roll Call",
+  "descript": "Zeigt nach einem TOS-Update oder Neustart, was wieder da ist und was fehlt. Die App vergleicht Volumes, Ordner, Apps, Dienste, offene Ports und Netzwerkadressen mit einer Liste von vorher.</br>Sie schaut nur nach und vergleicht. Sie ändert nichts, repariert nichts und sendet nichts. Die Oberfläche ist auf Englisch und Chinesisch.",
+  "release_note": "1. Erste Version."
+ },
+ "fr-fr": {
+  "name": "NAS Roll Call",
+  "descript": "Montre ce qui est revenu après une mise à jour ou un redémarrage de TOS, et ce qui manque. L’application compare les volumes, dossiers, applications, services, ports ouverts et adresses réseau avec une liste établie avant.</br>Elle ne fait que regarder et comparer. Elle ne modifie rien, ne répare rien et n’envoie rien. L’interface est en anglais et en chinois.",
+  "release_note": "1. Première version."
+ },
+ "it-it": {
+  "name": "NAS Roll Call",
+  "descript": "Mostra che cosa è tornato dopo un aggiornamento o un riavvio di TOS e che cosa manca. L’app confronta volumi, cartelle, app, servizi, porte aperte e indirizzi di rete con un elenco creato prima.</br>Si limita a guardare e confrontare. Non cambia nulla, non ripara nulla e non invia nulla. L’interfaccia è in inglese e cinese.",
+  "release_note": "1. Prima versione."
+ },
+ "es-es": {
+  "name": "NAS Roll Call",
+  "descript": "Muestra qué ha vuelto después de una actualización o un reinicio de TOS y qué falta. La aplicación compara volúmenes, carpetas, aplicaciones, servicios, puertos abiertos y direcciones de red con una lista anterior.</br>Solo mira y compara. No cambia nada, no repara nada y no envía nada. La interfaz está en inglés y chino.",
+  "release_note": "1. Primera versión."
+ },
+ "hu-hu": {
+  "name": "NAS Roll Call",
+  "descript": "Megmutatja, mi tért vissza egy TOS-frissítés vagy újraindítás után, és mi hiányzik. Az alkalmazás a köteteket, mappákat, alkalmazásokat, szolgáltatásokat, nyitott portokat és hálózati címeket egy korábbi listával veti össze.</br>Csak megnézi és összehasonlítja őket. Semmit nem módosít, nem javít és nem küld el. A felület angol és kínai nyelvű.",
+  "release_note": "1. Első kiadás."
+ },
+ "pl-pl": {
+  "name": "NAS Roll Call",
+  "descript": "Pokazuje, co wróciło po aktualizacji lub ponownym uruchomieniu TOS, a czego brakuje. Aplikacja porównuje woluminy, foldery, aplikacje, usługi, otwarte porty i adresy sieciowe z wcześniejszą listą.</br>Tylko sprawdza i porównuje. Niczego nie zmienia, nie naprawia i nie wysyła. Interfejs jest w języku angielskim i chińskim.",
+  "release_note": "1. Pierwsze wydanie."
+ },
+ "tr-tr": {
+  "name": "NAS Roll Call",
+  "descript": "Bir TOS güncellemesinden veya yeniden başlatmadan sonra nelerin geri geldiğini ve nelerin eksik olduğunu gösterir. Birimleri, klasörleri, uygulamaları, hizmetleri, açık bağlantı noktalarını ve ağ adreslerini önceki bir listeyle karşılaştırır.</br>Yalnızca bakar ve karşılaştırır. Hiçbir şeyi değiştirmez, onarmaz veya göndermez. Arayüz İngilizce ve Çincedir.",
+  "release_note": "1. İlk sürüm."
+ },
+ "ru-ru": {
+  "name": "NAS Roll Call",
+  "descript": "Показывает, что заработало после обновления или перезагрузки TOS, а чего не хватает. Приложение сравнивает тома, папки, приложения, службы, открытые порты и сетевые адреса с прежним списком.</br>Оно только смотрит и сравнивает: ничего не меняет, не исправляет и никуда не отправляет. Интерфейс на английском и китайском языках.",
+  "release_note": "1. Первый выпуск."
+ },
+ "pt-pt": {
+  "name": "NAS Roll Call",
+  "descript": "Mostra o que voltou depois de uma atualização ou reinício do TOS e o que falta. A aplicação compara volumes, pastas, aplicações, serviços, portas abertas e endereços de rede com uma lista anterior.</br>Apenas observa e compara. Não altera nada, não repara nada e não envia nada. A interface está em inglês e chinês.",
+  "release_note": "1. Primeira versão."
+ },
+ "cs-cz": {
+  "name": "NAS Roll Call",
+  "descript": "Ukáže, co se po aktualizaci nebo restartu systému TOS vrátilo a co chybí. Aplikace porovnává svazky, složky, aplikace, služby, otevřené porty a síťové adresy s dřívějším seznamem.</br>Pouze se dívá a porovnává. Nic nemění, neopravuje ani neodesílá. Rozhraní je v angličtině a čínštině.",
+  "release_note": "1. První vydání."
+ },
+ "da-dk": {
+  "name": "NAS Roll Call",
+  "descript": "Viser, hvad der kom tilbage efter en TOS-opdatering eller genstart, og hvad der mangler. Appen sammenligner diskenheder, mapper, apps, tjenester, åbne porte og netværksadresser med en tidligere liste.</br>Den kigger og sammenligner kun. Den ændrer, reparerer og sender intet. Brugerfladen er på engelsk og kinesisk.",
+  "release_note": "1. Første udgivelse."
+ },
+ "nl-nl": {
+  "name": "NAS Roll Call",
+  "descript": "Laat zien wat er na een TOS-update of herstart terug is en wat ontbreekt. De app vergelijkt volumes, mappen, apps, services, open poorten en netwerkadressen met een eerdere lijst.</br>De app kijkt en vergelijkt alleen. Hij verandert niets, repareert niets en verstuurt niets. De interface is in het Engels en Chinees.",
+  "release_note": "1. Eerste versie."
+ },
+ "nb-no": {
+  "name": "NAS Roll Call",
+  "descript": "Viser hva som kom tilbake etter en TOS-oppdatering eller omstart, og hva som mangler. Appen sammenligner volumer, mapper, apper, tjenester, åpne porter og nettverksadresser med en tidligere liste.</br>Den bare ser og sammenligner. Den endrer, reparerer og sender ingenting. Grensesnittet er på engelsk og kinesisk.",
+  "release_note": "1. Første utgivelse."
+ },
+ "sv-se": {
+  "name": "NAS Roll Call",
+  "descript": "Visar vad som kom tillbaka efter en TOS-uppdatering eller omstart och vad som saknas. Appen jämför volymer, mappar, appar, tjänster, öppna portar och nätverksadresser med en tidigare lista.</br>Den tittar och jämför bara. Den ändrar, reparerar och skickar ingenting. Gränssnittet är på engelska och kinesiska.",
+  "release_note": "1. Första utgåvan."
+ },
+ "el-gr": {
+  "name": "NAS Roll Call",
+  "descript": "Δείχνει τι επανήλθε μετά από ενημέρωση ή επανεκκίνηση του TOS και τι λείπει. Η εφαρμογή συγκρίνει τόμους, φακέλους, εφαρμογές, υπηρεσίες, ανοιχτές θύρες και διευθύνσεις δικτύου με μια προηγούμενη λίστα.</br>Μόνο κοιτάζει και συγκρίνει. Δεν αλλάζει, δεν επισκευάζει και δεν στέλνει τίποτα. Το περιβάλλον είναι στα αγγλικά και στα κινεζικά.",
+  "release_note": "1. Πρώτη έκδοση."
+ },
+ "ro-ro": {
+  "name": "NAS Roll Call",
+  "descript": "Arată ce a revenit după o actualizare sau o repornire TOS și ce lipsește. Aplicația compară volumele, dosarele, aplicațiile, serviciile, porturile deschise și adresele de rețea cu o listă anterioară.</br>Doar privește și compară. Nu modifică, nu repară și nu trimite nimic. Interfața este în engleză și chineză.",
+  "release_note": "1. Prima versiune."
+ },
+ "th-th": {
+  "name": "NAS Roll Call",
+  "descript": "แสดงว่าหลังจากอัปเดตหรือรีสตาร์ต TOS มีอะไรกลับมาแล้วและอะไรยังขาดอยู่ แอปจะเปรียบเทียบวอลุ่ม โฟลเดอร์ แอป บริการ พอร์ตที่เปิด และที่อยู่เครือข่ายกับรายการก่อนหน้า</br>แอปนี้เพียงตรวจดูและเปรียบเทียบ ไม่เปลี่ยนแปลง ไม่ซ่อมแซม และไม่ส่งข้อมูลใด ๆ หน้าจอเป็นภาษาอังกฤษและภาษาจีน",
+  "release_note": "1. เวอร์ชันแรก"
+ },
+ "vi-vn": {
+  "name": "NAS Roll Call",
+  "descript": "Cho biết những gì đã hoạt động trở lại sau khi cập nhật hoặc khởi động lại TOS và những gì còn thiếu. Ứng dụng so sánh ổ đĩa, thư mục, ứng dụng, dịch vụ, cổng đang mở và địa chỉ mạng với danh sách trước đó.</br>Ứng dụng chỉ xem và so sánh, không thay đổi, không sửa chữa và không gửi gì đi. Giao diện bằng tiếng Anh và tiếng Trung.",
+  "release_note": "1. Phiên bản đầu tiên."
+ },
+ "id-id": {
+  "name": "NAS Roll Call",
+  "descript": "Menampilkan apa yang kembali berjalan setelah pembaruan atau mulai ulang TOS, dan apa yang hilang. Aplikasi ini membandingkan volume, folder, aplikasi, layanan, port terbuka, dan alamat jaringan dengan daftar sebelumnya.</br>Aplikasi hanya melihat dan membandingkan. Tidak mengubah, memperbaiki, atau mengirim apa pun. Tampilan tersedia dalam bahasa Inggris dan Mandarin.",
+  "release_note": "1. Rilis pertama."
+ },
+ "ar-sa": {
+  "name": "NAS Roll Call",
+  "descript": "يعرض ما عاد إلى العمل بعد تحديث TOS أو إعادة تشغيله وما هو مفقود. يقارن التطبيق وحدات التخزين والمجلدات والتطبيقات والخدمات والمنافذ المفتوحة وعناوين الشبكة بقائمة سابقة.</br>يكتفي التطبيق بالنظر والمقارنة، ولا يغيّر شيئًا ولا يصلح شيئًا ولا يرسل شيئًا. الواجهة بالإنجليزية والصينية.",
+  "release_note": "1. الإصدار الأول."
+ },
+ "he-il": {
+  "name": "NAS Roll Call",
+  "descript": "מציג מה חזר לפעול אחרי עדכון או הפעלה מחדש של TOS ומה חסר. האפליקציה משווה אמצעי אחסון, תיקיות, אפליקציות, שירותים, יציאות פתוחות וכתובות רשת לרשימה קודמת.</br>היא רק בודקת ומשווה. היא אינה משנה, אינה מתקנת ואינה שולחת דבר. הממשק באנגלית ובסינית.",
+  "release_note": "1. גרסה ראשונה."
+ }
+}
