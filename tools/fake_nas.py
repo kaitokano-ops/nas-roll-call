@@ -37,6 +37,8 @@ def everyday():
         # command shows the app. Units in "scripts" come from an old start script and
         # have no main process.
         "scripts": ["emby"],
+        "sockets": ["avahi-daemon", "docker"],     # units that Linux can start on demand
+        "static": [],          # units that only other units start
         "commands": {},        # unit -> command, where it is not the usual one
         "services": {
             "nas-roll-call": ["running", 1900, "nas-roll-call"],
@@ -249,10 +251,10 @@ class FakeHost:
         """Like the real command: without --all, units that rest are left out."""
         blocks, nas = [], self.nas
         for number, (name, (state, _, app)) in enumerate(nas["services"].items()):
-            if state == "gone" or (state in ("dead", "off") and not everything):
+            if state == "gone" or (state in ("dead", "off", "rested") and not everything):
                 continue
             active = {"running": "active", "exited": "active", "dead": "inactive",
-                      "off": "inactive", "failed": "failed"}[state]
+                      "off": "inactive", "rested": "inactive", "failed": "failed"}[state]
             script = name in nas["scripts"]
             command = nas["commands"].get(name) or (
                 "/usr/local/%s/bin/%s --token=secret" % (app, name) if app else "/usr/sbin/" + name)
@@ -261,10 +263,12 @@ class FakeHost:
                 "ExecStart={ path=/bin/sh ; argv[]=/bin/sh -c %s ; ignore_errors=no ; pid=1 }" % command,
                 "ControlGroup=" + ("/system.slice/%s.service" % name if state == "running" else ""),
                 "WorkingDirectory=", "Id=%s.service" % name, "LoadState=loaded",
-                "ActiveState=" + active, "SubState=" + {"off": "dead"}.get(state, state),
+                "ActiveState=" + active, "SubState=" + {"off": "dead", "rested": "dead"}.get(state, state),
+                "TriggeredBy=" + (name + ".socket" if name in nas["sockets"] else ""),
+                "ExecMainCode=%d" % (state == "rested"), "ExecMainStatus=0",
                 "FragmentPath=" + ("/run/systemd/generator.late/%s.service" % name if script
                                    else "/etc/systemd/system/%s.service" % name),
-                "UnitFileState=" + ("disabled" if state == "off" or name == "tos-old"
+                "UnitFileState=" + ("static" if name in nas["static"] else "disabled" if state == "off" or name == "tos-old"
                                     else "generated" if script else "enabled"),
                 "SourcePath=" + ("/etc/init.d/" + name if script else "")]))
         return "\n\n".join(blocks) + "\n"

@@ -324,6 +324,27 @@ class Programs(unittest.TestCase):
         self.assertEqual(levels, {"services:avahi-daemon.service:dropped": "note",
                                   "services:php-fpm7.4.service:stopped": "check"})
 
+    def test_a_service_that_rests_until_needed_is_not_missing(self):
+        def with_state(state, name="avahi-daemon"):
+            return differ(lambda nas: nas["services"][name].__setitem__(0, state))
+        calm = with_state("rested")
+        self.assertEqual((calm["changes"], calm["present"]), ([], calm["called"]))
+        # Not started at all since power-on: right only when other units have to start it.
+        before, now = everyday(), everyday()
+        before["static"] = now["static"] = ["avahi-daemon"]
+        now["services"]["avahi-daemon"][0] = "dead"
+        self.assertEqual(compare(look(before), look(now))["changes"], [])
+        self.assertEqual(keys(with_state("dead")), ["services:avahi-daemon.service:stopped"])
+        # It would come when somebody asks, but nobody asks for the containers.
+        self.assertIn("services:docker.service:stopped", keys(with_state("rested", "docker")))
+        # Nothing ever starts this one again.
+        self.assertEqual(keys(with_state("rested", "nginx")), ["services:nginx.service:stopped"])
+
+        def app(nas):
+            nas["sockets"].append("tailscaled")
+            nas["services"]["tailscaled"][0] = "rested"
+        self.assertEqual(keys(differ(app)), ["services:tailscaled.service:stopped"])
+
     def test_without_a_new_version_a_missing_service_counts(self):
         def change(nas):
             del nas["services"]["avahi-daemon"]

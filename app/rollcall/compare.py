@@ -263,6 +263,7 @@ class _Comparison:
             return
         old, new = pair
         resting = set(self.now["services"].get("resting", []))
+        on_call = set(self.now["services"].get("on_call", []))
         for name, was in old.items():
             has = new.get(name)
             if was["state"] != "running":
@@ -271,11 +272,13 @@ class _Comparison:
                     self.add("services", name, "failed", "check", "service_failed", app=app,
                              under=app and self.find("apps", app, "gone", "files_gone"))
                 continue
+            app = was.get("app")
+            if not has and not app and name in on_call:
+                continue  # it ran while the list was made, and rests until somebody needs it
             here = bool(has) and has["state"] == "running"
             self.answer(here)
             if here:
                 continue
-            app = was.get("app")
             state = has["state"] if has else "off" if name in resting else "not_loaded"
             hint = self._stopped_hint(name, app)
             if state == "not_loaded" and self.updated and hint == "service_stopped":

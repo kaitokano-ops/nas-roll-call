@@ -30,7 +30,7 @@ not how often it happens.
 - **An hour missing.** Something leaves an automatic list, or changes on it, only when none of the looks of about an hour saw it as it was. An update that stops all apps first cannot spoil the list this way. The other side of it: an app you switch off less than an hour before a restart, in some cases up to two hours, is called missing. Press *That was me*.
 - **"That was me" ends** when the thing came back or is wrong in another way, and when more disks or containers are missing than you have seen.
 - **Which list is "before".** The newest one. A list saved by hand in the 24 hours before the restart is preferred. A list from before the last *All fine* is taken only when no newer one can be read.
-- **Left out:** ports from 32768 upwards and ports that are open only inside the NAS, addresses of containers and tunnels, IPv6 addresses, disk groups `md8` and `md9` (TOS itself), and services that start and stop by themselves (list `PASSING` in `roll.py`).
+- **Left out:** ports from 32768 upwards and ports that are open only inside the NAS, addresses of containers and tunnels, IPv6 addresses, disk groups `md8` and `md9` (TOS itself), and services that start and stop by themselves (list `PASSING` in `roll.py`, and services of the system that Linux starts on demand and that ended by themselves without an error; never Docker or an app).
 - **Own entry as a test.** If the app cannot find itself among the installed apps, it does not trust that list and says "could not see".
 
 ## Checklist for things the app cannot see

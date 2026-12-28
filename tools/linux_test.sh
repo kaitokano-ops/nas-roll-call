@@ -11,7 +11,6 @@ DEB="$(realpath "$1")"
 APP="/usr/local/${ID}"
 HOME_ON_VOLUME="/Volume1/@apps/${ID}"
 SOCKET="/var/api/${ID}.sock"
-BOOT=/proc/sys/kernel/random/boot_id
 FAILED=0
 
 ok() { echo "ok    $1"; }
@@ -68,6 +67,12 @@ WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
 systemctl enable -q --now demoapp.service
+# One of those services that Linux starts when needed and that end by themselves.
+printf '[Socket]\nListenStream=/run/idle.sock\n' > /etc/systemd/system/idle.socket
+printf '[Service]\nExecStart=/bin/sleep 14\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/idle.service
+systemctl daemon-reload
+systemctl enable -q idle.service
+systemctl start idle.socket
 mkdir -p /tmp/box
 echo '#include <unistd.h>
 int main(void) { for (;;) pause(); }' > /tmp/box.c
@@ -87,6 +92,7 @@ echo "== installation before the account exists"
 check "dpkg installs it" dpkg -i --force-depends "${DEB}"
 echo "== the account appears and the owner presses Enable"
 id "${ID}" >/dev/null 2>&1 || useradd -M -s /usr/sbin/nologin -g allusers "${ID}"
+systemctl start idle.service
 systemctl restart "${ID}.service"
 check "the service runs" until_true systemctl is-active "${ID}.service"
 check "the page data comes" until_true answers
@@ -112,6 +118,7 @@ want("its service", (service.get("state"), service.get("app")) == ("running", "d
 running = {l.split()[0] for l in told("systemctl", "list-units", "--type=service", "--state=running", "--plain", "--no-legend").splitlines()}
 mine = {n for n, i in areas["services"]["items"].items() if i["state"] == "running"}
 print("  running, but not in the list:", sorted(running - mine))
+want("also a service that will end by itself", "idle.service" in mine)
 want("no service is made up", mine <= running, mine - running)
 port = areas["ports"]["items"].get("8096", {})
 want("its port", port.get("service") == "demoapp.service", port)
@@ -135,9 +142,18 @@ systemctl stop "${ID}.service" demoapp.service
 docker stop -t 1 demo >/dev/null
 rmdir /Volume1/Photos
 echo 7.0.1720 > /tmp/tos-version
+# This machine cannot really restart here. So the saved files get the number of an earlier start.
+python3 - "${APP}/data" <<'PY'
+import os, sys, uuid
+now, earlier = open("/proc/sys/kernel/random/boot_id").read().strip(), str(uuid.uuid4())
+for folder, _, names in os.walk(sys.argv[1]):
+    for name in names:
+        with open(os.path.join(folder, name), "r+") as handle:
+            text = handle.read()
+            handle.seek(0)
+            handle.write(text.replace(now, earlier))
+PY
 umount /Volume1
-cat /proc/sys/kernel/random/uuid > /tmp/next-start; chmod 444 /tmp/next-start
-mount --bind /tmp/next-start "${BOOT}"
 systemctl daemon-reload
 (sleep 12; mount -o loop /tmp/volume.img /Volume1) &
 systemctl start "${ID}.service" || true
@@ -145,6 +161,7 @@ wait
 check "it runs after the volume came" until_true answers
 opened() { ask state | python3 -c 'import json,sys; assert json.load(sys.stdin)["data"]["call"]'; }
 check "it noticed the restart by itself" until_true opened
+until_true sh -c "! systemctl is-active idle.service"
 ask check -X POST -d '{}' >/dev/null
 judge "what the roll call says" state '
 call = d["call"] or {}

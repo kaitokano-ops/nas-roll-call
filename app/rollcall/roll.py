@@ -233,7 +233,8 @@ def read_apps(host, _areas):
 
 
 SHOW = ["Id", "MainPID", "ControlGroup", "LoadState", "ActiveState", "SubState", "UnitFileState",
-        "FragmentPath", "SourcePath", "WorkingDirectory", "ExecStart"]
+        "FragmentPath", "SourcePath", "WorkingDirectory", "ExecStart",
+        "TriggeredBy", "ExecMainCode", "ExecMainStatus"]
 DOCKER = re.compile(r"^docker(d|-?engine)?\.service$", re.I)
 
 
@@ -243,7 +244,7 @@ def read_services(host, areas):
         ["systemctl", "show", "*.service", "--all", "--no-pager", "-p", ",".join(SHOW)], timeout=20
     )
     apps = areas["apps"]["items"] if areas["apps"]["status"] == "ok" else {}
-    items, resting = {}, []
+    items, resting, on_call = {}, [], []
     for block in re.split(r"\n\s*\n", text):
         unit = dict(line.partition("=")[::2] for line in block.splitlines() if "=" in line)
         name = unit.get("Id", "")
@@ -254,9 +255,14 @@ def read_services(host, areas):
         state = _state(unit)
         if state == "off" and unit.get("UnitFileState") not in ("enabled", "generated"):
             resting.append(name)  # not running and not meant to run: nothing to call
+            if unit.get("TriggeredBy") and unit.get("UnitFileState") in ("static", "indirect"):
+                on_call.append(name)
             continue
         item = {"state": state}
         app = _app_of(name[: -len(".service")], unit, apps)
+        if state == "off" and not app and not DOCKER.match(name) and _on_call(unit):
+            on_call.append(name)
+            continue
         if app:
             item["app"] = app
         uid = _uid(host, unit) if state == "running" else 0
@@ -265,7 +271,17 @@ def read_services(host, areas):
         items[name] = item
     if not items:
         raise Unreadable("not_understood", "no service in the answer")
-    return ok(items, resting=sorted(resting))
+    return ok(items, resting=sorted(resting), on_call=sorted(on_call))
+
+
+def _on_call(unit):
+    """Linux starts it when somebody needs it, and it went to rest by itself.
+
+    A service that ought to run but was not started at all since power-on is not
+    meant: that one is missing.
+    """
+    ended_well = (unit.get("ExecMainCode"), unit.get("ExecMainStatus")) == ("1", "0")
+    return bool(unit.get("TriggeredBy")) and ended_well
 
 
 def _state(unit):
@@ -532,7 +548,8 @@ def fill_gaps(roll, last):
     That goes for whole areas and for a single volume that was too slow.
     """
     result = json.loads(json.dumps(roll))
-    result["areas"]["services"].pop("resting", None)
+    for short_lived in ("resting", "on_call"):
+        result["areas"]["services"].pop(short_lived, None)
     if last:
         for area, content in result["areas"].items():
             old = last["areas"].get(area)
