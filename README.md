@@ -139,7 +139,7 @@ The program is plain Python text. Both packages hold the same files. They differ
 ## What was tested, and what was not
 
 - The automatic tests play days and weeks of an invented NAS: updates, restarts, late apps, dead disks, areas that cannot be read, a full disk.
-- `.github/workflows/test.yml` runs them again at each change. It also installs, updates and removes both packages on real Linux machines (x86_64 and ARM) with systemd. Those machines are not TOS.
+- `.github/workflows/test.yml` runs them again at each change. It also plays a whole story on four real Linux machines (x86_64 and ARM, systemd 249 to 259): install, first list checked against what Linux itself says, a late volume, an app, a container, a port and a folder that do not come back, repair, update, removal. The restart itself is imitated, and those machines are not TOS.
 - **Version 1.0.0 has not yet run on a real TerraMaster NAS.**
 
 ## Similar tools
