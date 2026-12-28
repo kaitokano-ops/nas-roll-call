@@ -20,9 +20,14 @@ ask() {
         -H "X-Roll-Call: 1" "$@"
 }
 answers() { ask "http://nas/${ID}/api/state" | python3 -c 'import json,sys; json.load(sys.stdin)["data"]["settings"]'; }
+lists() { find "${APP}/data/" -path "*/rolls/*.json" | sort; }
+has_list() { [ -n "$(lists)" ]; }
+has_state() { [ -n "$(find "${APP}/data/" -name state.json)" ]; }
 until_true() { local n=0; until "$@" >/dev/null 2>&1; do n=$((n+1)); [ "$n" -ge 40 ] && return 1; sleep 1; done; }
 report() { systemctl status "${ID}.service" --no-pager -l; journalctl -u "${ID}.service" --no-pager -n 40; }
 
+. /etc/os-release
+echo "== ${PRETTY_NAME}, $(systemctl --version | head -1), $(python3 --version), $(uname -rm)"
 echo "== a volume, the main group and the socket folder, as on TOS"
 truncate -s 300M /tmp/volume.img
 mkfs.ext4 -q /tmp/volume.img
@@ -44,11 +49,15 @@ check "the page data comes" until_true answers
 PID="$(systemctl show -p MainPID --value "${ID}.service")"
 [ "$(stat -c %U "/proc/${PID}")" = "${ID}" ] && ok "it does not run as root" || bad "it does not run as root"
 [ -z "$(ss -Hlntp | grep "pid=${PID}," || true)" ] && ok "no network port" || bad "no network port"
-check "a list was saved" until_true bash -c "ls ${APP}/data/*/*.json"
+check "a list was saved" until_true has_list
+check "the state was saved" until_true has_state
+find "${APP}/data/" -printf '%M %u %s %p\n'
 ask "http://nas/${ID}/api/state" | python3 -c '
 import json, sys
 state = json.load(sys.stdin)["data"]
-print(json.dumps({k: (v["status"], v["count"], v.get("why")) for k, v in state["latest"]["areas"].items()}, indent=1))'
+print("system", json.dumps(state["latest"]["system"]))
+for name, area in state["latest"]["areas"].items():
+    print("  %-11s %-10s %4d  %s" % (name, area["status"], area["count"], area.get("why") or ""))'
 systemd-analyze security "${ID}.service" --no-pager | tail -1 || true
 
 echo "== power on: the service is asked to start before the volume is there"
@@ -61,10 +70,10 @@ wait
 check "it runs after the volume came" until_true answers
 
 echo "== update to the same package"
-BEFORE="$(ls "${APP}"/data/*/*.json | sort)"
+BEFORE="$(lists)"
 check "dpkg updates it" dpkg -i --force-depends "${DEB}"
 check "the service runs again" until_true answers
-[ "${BEFORE}" = "$(ls "${APP}"/data/*/*.json | sort)" ] && ok "the lists stayed" || bad "the lists stayed"
+[ -n "${BEFORE}" ] && [ "${BEFORE}" = "$(lists)" ] && ok "the lists stayed" || bad "the lists stayed"
 
 report
 echo "== removal"
