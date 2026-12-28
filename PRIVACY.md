@@ -10,7 +10,7 @@ The app has to remember how your NAS looked before a restart. It stores only thi
 
 | What | Example | Why |
 |---|---|---|
-| Volumes and disk groups | name, size, free space, type and number of the file system, read-only or not; kind and state of a disk group, number of its disks | to notice a missing, swapped or full volume |
+| Volumes and disk groups | name, size, free space, type and number of the file system, read-only or not, how many errors it counted; kind and state of a disk group, number of its disks | to notice a missing, swapped, damaged or full volume |
 | Names of top folders on each volume | "Photos" | to notice missing or doubled folders |
 | Installed apps | id, version, volume | to notice missing or moved apps |
 | System services and containers | name, state, number of the account they run under; short container number | to notice what does not run |
@@ -22,7 +22,8 @@ The app has to remember how your NAS looked before a restart. It stores only thi
 | What you type or tick yourself | note, "That was me" | to show it again |
 
 To see which app a system service belongs to, the app looks at the start command of the service for the
-name of an app. The command itself is not stored and not written to a log.
+name of an app. The command itself is not stored and not written to a log. The time a service was started is
+kept in memory only, to notice services that start and end again and again.
 
 The language you choose is kept in your browser, not on the NAS.
 
@@ -80,7 +81,7 @@ A new version of this policy comes with a new version of the app and is listed i
 
 | 内容 | 例子 | 用途 |
 |---|---|---|
-| 存储卷和磁盘组 | 名字、大小、剩余空间、文件系统的类型和编号、是不是只读；磁盘组的类型、状态和硬盘数量 | 发现存储卷不见了、换了盘或满了 |
+| 存储卷和磁盘组 | 名字、大小、剩余空间、文件系统的类型和编号、是不是只读、记下过多少次错误；磁盘组的类型、状态和硬盘数量 | 发现存储卷不见了、换了盘、出错或满了 |
 | 每个存储卷最上层文件夹的名字 | “Photos” | 发现文件夹不见了或多出一份 |
 | 已安装的应用 | 标识、版本、所在的卷 | 发现应用不见了或换了位置 |
 | 系统服务和容器 | 名字、状态、运行账号的编号；容器的短编号 | 发现哪些没在运行 |
@@ -91,7 +92,7 @@ A new version of this policy comes with a new version of the app and is listed i
 | 每份清单的时间和原因 | 你存的 | 方便找到要用的那份 |
 | 你自己输入或勾选的内容 | 备注、“是我自己改的” | 之后再显示给你看 |
 
-为了知道一个系统服务属于哪个应用，会在它的启动命令里找应用的名字。命令本身不保存，也不写进日志。
+为了知道一个系统服务属于哪个应用，会在它的启动命令里找应用的名字。命令本身不保存，也不写进日志。服务的启动时间只留在内存里，用来发现反复启动又退出的服务。
 
 你选的语言存在浏览器里，不存在 NAS 上。
 

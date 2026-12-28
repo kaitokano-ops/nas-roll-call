@@ -8,7 +8,7 @@ First version.
   containers, addresses, file services, SSH and firewall.
 - Notices a restart or a new TOS version by itself, waits until the NAS has
   settled, and compares twice.
-- The list from before stays fixed while something is missing and the owner has not ended the roll call.
+- While something is missing and the owner has not ended the roll call, no new list replaces the last good one.
 - Puts changes with one common cause into one line and says where to look.
 - Says openly what it could not see, and does not call it missing (one exception, see `docs/RULES.md`).
 - Notices a file system with errors, a failed disk group, and services that start and end again and again.

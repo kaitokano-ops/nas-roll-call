@@ -15,7 +15,7 @@
 <p>The app has to remember how your NAS looked before a restart. It stores only this:</p>
 <div class="scroll"><table>
 <tr><th>What</th><th>Example</th><th>Why</th></tr>
-<tr><td>Volumes and disk groups</td><td>name, size, free space, type and number of the file system, read-only or not; kind and state of a disk group, number of its disks</td><td>to notice a missing, swapped or full volume</td></tr>
+<tr><td>Volumes and disk groups</td><td>name, size, free space, type and number of the file system, read-only or not, how many errors it counted; kind and state of a disk group, number of its disks</td><td>to notice a missing, swapped, damaged or full volume</td></tr>
 <tr><td>Names of top folders on each volume</td><td>"Photos"</td><td>to notice missing or doubled folders</td></tr>
 <tr><td>Installed apps</td><td>id, version, volume</td><td>to notice missing or moved apps</td></tr>
 <tr><td>System services and containers</td><td>name, state, number of the account they run under; short container number</td><td>to notice what does not run</td></tr>
@@ -26,7 +26,7 @@
 <tr><td>Time and reason of each list</td><td>saved by you</td><td>to find the right one again</td></tr>
 <tr><td>What you type or tick yourself</td><td>note, "That was me"</td><td>to show it again</td></tr>
 </table></div>
-<p>To see which app a system service belongs to, the app looks at the start command of the service for the name of an app. The command itself is not stored and not written to a log.</p>
+<p>To see which app a system service belongs to, the app looks at the start command of the service for the name of an app. The command itself is not stored and not written to a log. The time a service was started is kept in memory only, to notice services that start and end again and again.</p>
 <p>The language you choose is kept in your browser, not on the NAS.</p>
 <p><b>Not read and not stored:</b> contents of your files, names of files, user names, passwords, e-mail addresses, serial numbers, hardware (MAC) addresses, logs, and the data of other apps.</p>
 <p>When you use the page, TOS checks your session. The app only checks that one is present. It is never stored or written to a log.</p>
@@ -51,7 +51,7 @@
 <p>应用要记住 NAS 重启前的样子，所以只存这些：</p>
 <div class="scroll"><table>
 <tr><th>内容</th><th>例子</th><th>用途</th></tr>
-<tr><td>存储卷和磁盘组</td><td>名字、大小、剩余空间、文件系统的类型和编号、是不是只读；磁盘组的类型、状态和硬盘数量</td><td>发现存储卷不见了、换了盘或满了</td></tr>
+<tr><td>存储卷和磁盘组</td><td>名字、大小、剩余空间、文件系统的类型和编号、是不是只读、记下过多少次错误；磁盘组的类型、状态和硬盘数量</td><td>发现存储卷不见了、换了盘、出错或满了</td></tr>
 <tr><td>每个存储卷最上层文件夹的名字</td><td>“Photos”</td><td>发现文件夹不见了或多出一份</td></tr>
 <tr><td>已安装的应用</td><td>标识、版本、所在的卷</td><td>发现应用不见了或换了位置</td></tr>
 <tr><td>系统服务和容器</td><td>名字、状态、运行账号的编号；容器的短编号</td><td>发现哪些没在运行</td></tr>
@@ -62,7 +62,7 @@
 <tr><td>每份清单的时间和原因</td><td>你存的</td><td>方便找到要用的那份</td></tr>
 <tr><td>你自己输入或勾选的内容</td><td>备注、“是我自己改的”</td><td>之后再显示给你看</td></tr>
 </table></div>
-<p>为了知道一个系统服务属于哪个应用，会在它的启动命令里找应用的名字。命令本身不保存，也不写进日志。</p>
+<p>为了知道一个系统服务属于哪个应用，会在它的启动命令里找应用的名字。命令本身不保存，也不写进日志。服务的启动时间只留在内存里，用来发现反复启动又退出的服务。</p>
 <p>你选的语言存在浏览器里，不存在 NAS 上。</p>
 <p><b>不读也不存：</b> 文件内容、文件名、用户名、密码、邮箱、序列号、网卡（MAC）地址、日志、其他应用的数据。</p>
 <p>打开页面时由 TOS 检查你的登录状态，应用只看有没有登录信息。登录信息不保存，也不写进日志。</p>

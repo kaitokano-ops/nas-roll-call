@@ -415,10 +415,12 @@ function openCall() {
   const early = call.stage === "waiting" ? "early" : call.stage === "first" ? "early_first" : null;
   return el("div", { class: "sheet" },
     el("div", {},
-      el("h1", {}, !n && (sorted.aside.length || result.present < result.called) ? t("missing_none_open") : many("missing", n)),
+      el("h1", {}, !n && (sorted.aside.length || call.dark || result.present < result.called)
+        ? t("missing_none_open") : many("missing", n)),
       callFacts(call, result),
       n ? null : el("p", { class: "lead" }, t("missing_0_sub")),
-      call.all_there ? el("p", {}, t("leave_it")) : null,
+      call.all_there ? el("p", {}, t(call.over ? "over" : "leave_it")) : null,
+      call.dark ? el("p", { class: "early" }, many("dark", call.dark)) : null,
       !call.all_there && view.now - call.opened_at > 24 * 3600
         ? el("p", { class: "early" }, t("open_long", { when: when(call.opened_at) })) : null,
       view.foreign ? el("p", { class: "early" }, t("foreign_lists")) : null,
@@ -437,7 +439,7 @@ function openCall() {
       notesBlock(sorted)),
     el("aside", {},
       el("section", { class: "steps" },
-        button("again", () => act(() => ask("check", {})), n ? "main" : ""),
+        call.over ? null : button("again", () => act(() => ask("check", {})), n ? "main" : ""),
         button("close", () => confirmFirst("close_title",
           n ? many("close_text_open", n) : t("close_text_clear"), "close_yes", () => ask("close", {})), n ? "" : "main"),
         link("report", () => reportDialog(result, call.aside, call.back)),

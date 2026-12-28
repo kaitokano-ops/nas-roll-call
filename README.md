@@ -35,6 +35,7 @@ What it leaves out on purpose or cannot see:
 - system services that start and stop by themselves
 - something that was already broken when the list from before was saved
 - things you install while a roll call still has something open: they are watched only after you end it. The page says so
+- things you install or repair after you saved a list by hand, when the NAS restarts within a day: that restart is compared with your list
 - whether an encrypted shared folder is mounted. TOS wants these mounted again after each restart, so the checklist asks for it
 - containers that start and end again and again. For apps and services with one main process the app notices this, when it happens within about ten minutes each time
 

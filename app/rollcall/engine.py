@@ -175,7 +175,12 @@ class Engine:
         if boot != same_boot:
             at, known = None, {}
         if at is None or now - at >= LOOK_EVERY * 0.9:
-            known = {name: (time, known[name][1] + 1 if known.get(name, (time,))[0] != time else 0)
+            # After a start this app knows no process from before. What the last result called
+            # a loop stays one until it keeps its process from one look to the next.
+            last = (self.state["call"] or {}).get("result") or {"changes": ()}
+            loop = {c["name"] for c in last["changes"] if c["kind"] == "looping"}
+            known = {name: (time, (LOOPS if name in loop else 0) if name not in known
+                            else known[name][1] + 1 if known[name][0] != time else 0)
                      for name, time in begun.items()}
             self.starts = (now, boot, known)
         for name, (_, loops) in known.items():
@@ -206,7 +211,8 @@ class Engine:
     def _all_there(self):
         """A roll call with its last result, and nothing is open or was set aside."""
         call = self.state["call"]
-        return bool(call and call["stage"] == "done" and call["fresh"]
+        return bool(call and call["stage"] == "done" and call["fresh"] and call["result"]
+                    and not call["aside"] and not call["dark"]
                     and all(c["level"] == "note" for c in call["result"]["changes"]))
 
     def _over(self):
@@ -288,6 +294,16 @@ class Engine:
         if restarted:
             moment -= roll["system"]["uptime"] or 0
         finished = self._all_there()
+        if not call or finished:
+            try:
+                # Nobody can save a list by hand while a roll call is on the page. So behind a
+                # finished one each such list is older than the restart that opened it.
+                before_id = self._best_before(moment, manual=not call)
+            except OSError as error:
+                if not call:
+                    raise
+                self._note(error)
+                finished = False        # no list can be read now, so the call goes on
         if call and not finished:
             # Still open from an earlier restart: keep its "before" list.
             call["restarts"] += 1 if restarted else 0
@@ -297,9 +313,15 @@ class Engine:
             call["mark"] = None if restarted else self.host.monotonic()
             call["boot"] = roll["system"]["boot_id"]
             call["ticks"] = []      # looked at before this restart
+            try:
+                newest = self.store.roll_ids()[-1]
+            except (OSError, IndexError):
+                newest = ""
+            if newest > call["newest"]:
+                # Saved while nothing was open, so it knows more than the one from before.
+                call.update(before_id=newest, used_id=newest, newest=newest)
             log.info("another restart while a roll call is open")
             return
-        before_id = self._best_before(moment)
         if finished:
             self.state["past"] = self._past_with(call, call["result"], call["back"], call["result"]["now_at"])
             self.state["call"] = None
@@ -312,6 +334,7 @@ class Engine:
             "restarts": 1 if restarted else 0,
             "updated": updated,
             "before_id": before_id,
+            "newest": self.store.roll_ids()[-1],    # any later list was saved while nothing was open
             "used_id": None,        # the list the result was made with
             "stage": "waiting",
             "mark": None if restarted else self.host.monotonic(),
@@ -319,12 +342,13 @@ class Engine:
             "result": None,
             "back": [],
             "aside": [],
+            "dark": [],             # was open when its area could be seen for the last time
             "seen": {},             # what the owner saw when setting something aside
             "ticks": [],
         }
         log.info("roll call opened (%s)", "new TOS version" if updated else "restart")
 
-    def _best_before(self, moment):
+    def _best_before(self, moment, manual=True):
         """The newest list, or one the owner saved by hand in the last day before.
 
         A list from before an "All fine" was the old normal. It is taken only when no
@@ -342,7 +366,7 @@ class Engine:
             newest = newest or roll_id
             if not -CLOCK_SLACK <= moment - roll["taken_at"] <= MANUAL_WINS:
                 break
-            if roll["reason"] == "manual":
+            if roll["reason"] == "manual" and manual:
                 return roll_id
             if roll["reason"] == "accepted":
                 break
@@ -394,8 +418,13 @@ class Engine:
             return False
         if call["used_id"] != used:
             # Another list than the last time. What this one does not know is not back.
-            call.update(used_id=used, result=None, back=[], aside=[], seen={})
+            call.update(used_id=used, result=None, back=[], aside=[], dark=[], seen={})
         result = compare(before, roll)
+        # What was open and cannot be seen now is not settled. Each thing counts once.
+        known = {c["key"] for c in result["changes"]}
+        was = call["dark"] + [c for c in (call["result"] or {}).get("changes", []) if c["level"] != "note"]
+        call["dark"] = list({c["key"]: c for c in was if c["key"] not in known
+                             and _in_the_dark(c["area"], c["name"], c["facts"], result)}.values())
         call["back"] = self._tick_off(call["back"], call["result"], result)
         call["aside"] = [k for k in call["aside"] if _stays_aside(k, call["seen"].get(k, {}), result)]
         call["seen"] = {k: v for k, v in call["seen"].items() if k in call["aside"]}
@@ -493,8 +522,9 @@ class Engine:
             if call:
                 left = max(0, int(self._due(call) - self._settled_for(call)))
                 view["call"] = dict(call, next_in=left if call["stage"] != "done" else None,
-                                    all_there=self._all_there())
-                for inner in ("mark", "boot", "moment", "used_id", "seen"):
+                                    all_there=self._all_there(), over=self._over(), dark=len(
+                                        [c for c in call["dark"] if not c.get("under")]))
+                for inner in ("mark", "boot", "moment", "newest", "used_id", "seen"):
                     view["call"].pop(inner)
             return view
 
@@ -537,7 +567,7 @@ class Engine:
         """Look again at once, without waiting."""
         self.look("check")
         with self.lock:
-            if self.state["call"] and self._compare(self.latest, forced=True):
+            if self.state["call"] and not self._over() and self._compare(self.latest, forced=True):
                 self._save()
 
     def choose_before(self, roll_id):
@@ -545,7 +575,8 @@ class Engine:
             call = self._open()
             if self.store.load_roll(roll_id) is None:
                 raise Refused("list_gone")
-            call.update(before_id=roll_id, used_id=None, result=None, back=[], aside=[], seen={})
+            call.update(before_id=roll_id, newest=self.store.roll_ids()[-1], used_id=None, fresh=False,
+                        result=None, back=[], aside=[], dark=[], seen={})
             if self.latest:
                 self._compare(self.latest, forced=True)
             self._save()
@@ -595,7 +626,8 @@ class Engine:
         with self.lock:
             call = self._open()
             try:
-                self._work_out(call, roll)
+                if not self._over():
+                    self._work_out(call, roll)
             except OSError as error:
                 self._note(error)   # the owner may still go on, and the last result stands
             result, back = call["result"] or compare(roll, roll), call["back"]

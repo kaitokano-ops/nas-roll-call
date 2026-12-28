@@ -272,7 +272,9 @@ class _Comparison:
         on_call = set(self.now["services"].get("on_call", []))
         for name, was in old.items():
             has = new.get(name)
-            if was["state"] != "running":
+            # What started and ended again and again was there. It is missed when it is off now.
+            off = was["state"] == "looping" and (not has or has["state"] == "off")
+            if was["state"] != "running" and not off:
                 if was["state"] != "failed" and has and has["state"] == "failed":
                     app = was.get("app")
                     self.add("services", name, "failed", "check", "service_failed", app=app,
@@ -288,7 +290,8 @@ class _Comparison:
             state = has["state"] if has else "off" if name in resting else "not_loaded"
             hint = self._stopped_hint(name, app)
             if state == "looping":
-                self.add("services", name, "looping", "check", "app_looping" if app else "service_failed", app=app)
+                self.add("services", name, "looping", "check", "app_looping" if app else "service_failed", app=app,
+                         under=app and self.find("apps", app, "gone", "files_gone"))
             elif state == "not_loaded" and self.updated and hint == "service_stopped":
                 # A new TOS version may rename or drop its own services.
                 self.add("services", name, "dropped", "note", "service_dropped")
@@ -322,6 +325,9 @@ class _Comparison:
 
     def containers(self):
         one, two = self.before.get("containers"), self.now.get("containers")
+        # A Docker that starts and ends again and again can be up just now.
+        self.engine_down = next((c["key"] for c in self.changes if c["area"] == "services"
+                                 and c["kind"] == "looping" and DOCKER.match(c["name"])), None)
         if two and (two["status"] == "absent" or two.get("engine_running") is False):
             # Docker itself is off. That is the one line, and all else hangs on it.
             self.engine_down = next((c["key"] for c in self.changes if c["area"] == "services"
@@ -335,7 +341,7 @@ class _Comparison:
                 and two and two["status"] == "unreadable" and two.get("why") == "maybe_none"):
             # Containers could be seen on this NAS before, and now there is not one.
             self.called += len(one["items"])
-            self.add("containers", "docker", "none_seen", "check", "containers_fewer",
+            self.add("containers", "docker", "none_seen", "check", "containers_fewer", under=self.engine_down,
                      was=len(one["items"]), now=0, numbers=sorted(one["items"]))
             return
         pair = self.both("containers")
@@ -351,7 +357,7 @@ class _Comparison:
         self.called += len(old)
         self.present += len(old) - missing
         if missing:
-            self.add("containers", "docker", "fewer", "check", "containers_fewer",
+            self.add("containers", "docker", "fewer", "check", "containers_fewer", under=self.engine_down,
                      was=len(old), now=len(new), numbers=gone if not replaced else [])
         if replaced:
             self.add("containers", "docker", "replaced", "note", count=replaced)
