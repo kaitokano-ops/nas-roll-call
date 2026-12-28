@@ -8,9 +8,10 @@ First version.
   containers, addresses, file services, SSH and firewall.
 - Notices a restart or a new TOS version by itself, waits until the NAS has
   settled, and compares twice.
-- The list from before stays fixed until the owner ends the roll call.
+- The list from before stays fixed while something is missing and the owner has not ended the roll call.
 - Puts changes with one common cause into one line and says where to look.
 - Says openly what it could not see, and does not call it missing (one exception, see `docs/RULES.md`).
+- Notices a file system with errors, a failed disk group, and services that start and end again and again.
 - An update that stops all apps first, for up to about an hour, does not spoil the saved list.
 - Goes on in memory, and says so, when its volume is full or read-only.
 - Checklist of things that no app without full rights can see.

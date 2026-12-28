@@ -183,6 +183,23 @@ def _move_lists(place, best):
         return False
 
 
+def foreign_folder(data, uid):
+    """Is there a folder with lists that belongs to another account?
+
+    Then the lists from before cannot be read, and the owner has to know. Installing the
+    package again gives the folder to the account of this app.
+    """
+    try:
+        for name in os.listdir(data):
+            info = os.lstat(os.path.join(data, name))
+            if re.match(r"^store(-\d+)*$", name) and stat.S_ISDIR(info.st_mode) and info.st_uid != uid:
+                log.warning("%s belongs to account %d, not to this app (%d)", name, info.st_uid, uid)
+                return True
+    except OSError as error:
+        log.error("the folder of this app: %s", error.strerror or "disk error")
+    return False
+
+
 def choose_folder(data, uid):
     """The folder for the lists: only one that belongs to the account of this app.
 

@@ -65,8 +65,20 @@ ExecStart=/usr/bin/python3 -m http.server 8096
 [Install]
 WantedBy=multi-user.target
 UNIT
+# Another service. Later it will end all the time.
+echo 1000000 > /tmp/how-long; chmod 644 /tmp/how-long
+cat > /etc/systemd/system/demoworker.service <<'UNIT'
+[Unit]
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/bin/sh -c 'exec sleep $(cat /tmp/how-long)'
+Restart=always
+RestartSec=100ms
+[Install]
+WantedBy=multi-user.target
+UNIT
 systemctl daemon-reload
-systemctl enable -q --now demoapp.service
+systemctl enable -q --now demoapp.service demoworker.service
 # One of those services that Linux starts when needed and that end by themselves.
 printf '[Socket]\nListenStream=/run/idle.sock\n' > /etc/systemd/system/idle.socket
 printf '[Service]\nExecStart=/bin/sleep 14\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/idle.service
@@ -111,6 +123,7 @@ for name, area in areas.items():
 want("the number of this start", roll["system"]["boot_id"] == open("/proc/sys/kernel/random/boot_id").read().strip(), roll["system"])
 want("version and model", (roll["system"]["tos_version"], roll["system"]["model"]) == ("7.0.1536", "F4-424"), roll["system"])
 want("the volume", sorted(areas["volumes"]["items"]) == ["Volume1"] and not areas["volumes"]["items"]["Volume1"]["readonly"], areas["volumes"])
+want("no errors in its file system", areas["volumes"]["items"]["Volume1"].get("errors") == 0, areas["volumes"])
 want("the folders", sorted(areas["folders"]["items"]) == ["Volume1/Photos", "Volume1/public"], areas["folders"])
 want("the app", areas["apps"]["items"] == {"demoapp": {"volume": "Volume1"}}, areas["apps"])
 service = areas["services"]["items"].get("demoapp.service", {})
@@ -190,10 +203,61 @@ left = [c for c in (call.get("result") or {}).get("changes", []) if c["level"] !
 want("nothing is missing any more", call and not left, left)
 want("four things are back", len(call.get("back", [])) == 4, call.get("back"))
 '
+
+echo "== the file system finds an error"
+DISK="$(basename "$(readlink "/sys/dev/block/$(mountpoint -d /Volume1)")")"
+echo "only a test" > "/sys/fs/ext4/${DISK}/trigger_fs_error"
+grep " /Volume1 " /proc/self/mountinfo
+ask check -X POST -d '{}' >/dev/null
+judge "what the roll call says about the volume" state '
+seen = [(c["area"], c["name"], c["kind"], c["level"]) for c in d["call"]["result"]["changes"] if c["level"] != "note"]
+want("the error is an alarm, and the only one", seen == [("volumes", "Volume1", "errors", "alarm")], seen)
+'
 ask close -X POST -d '{}' >/dev/null
 judge "after the end of the roll call" state '
 want("it is closed and in the past", d["call"] is None and len(d["past"]) == 1, d["past"])
 '
+
+echo "== the reader of start times, with a service that ends all the time"
+begun() { python3 -I - <<'PY'
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/local/nas-roll-call/lib")
+from rollcall.host import Host
+from rollcall.roll import take_roll
+items = take_roll(Host("/tmp"), "auto")["areas"]["services"]["items"]
+print(items["demoworker.service"].get("begun"), items["demoapp.service"].get("begun"))
+PY
+}
+ONE="$(begun)"; sleep 3; TWO="$(begun)"
+echo "   ${ONE} / ${TWO}"
+[ -n "${ONE}" ] && [ "${ONE}" = "${TWO}" ] && ok "a healthy service keeps its process" || bad "a healthy service keeps its process"
+echo 1 > /tmp/how-long
+systemctl restart demoworker.service
+ONE="$(begun)"; sleep 3; TWO="$(begun)"
+echo "   ${ONE} / ${TWO}"
+[ "${ONE% *}" != "${TWO% *}" ] && [ "${ONE#* }" = "${TWO#* }" ] && ok "a loop shows as another process" || bad "a loop shows as another process"
+echo 1000000 > /tmp/how-long
+systemctl restart demoworker.service
+
+echo "== the lists suddenly belong to another account"
+BEFORE="$(lists)"
+chown -R root /usr/local/${ID}/data/store
+chmod 0755 /usr/local/${ID}/data
+chown "${ID}" /usr/local/${ID}/data
+systemctl restart "${ID}.service"
+check "the service runs all the same" until_true answers
+judge "what the page says then" state '
+want("there are lists it cannot read", d["foreign"] is True, d["foreign"])
+'
+check "dpkg installs the same package over it" dpkg -i --force-depends "${DEB}"
+check "the service runs again" until_true answers
+judge "and after that" state '
+want("nothing foreign any more, and the state is read", (d["foreign"], d["unread"], d["trouble"]) == (False, False, False), d)
+'
+for one in ${BEFORE}; do
+    [ -n "$(find "${APP}/data/" -name "$(basename "${one}")")" ] && ok "a list from before is back" || bad "a list from before is back"
+done
 
 echo "== update to the same package"
 BEFORE="$(lists)"

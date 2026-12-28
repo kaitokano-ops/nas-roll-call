@@ -14,7 +14,7 @@ NAS Roll Call remembers the state from before and calls volumes, folders, apps, 
 
 - **Keeps a list by itself.** You do not have to remember anything before an update.
 - **Notices a restart or a new TOS version**, waits until the NAS has settled (10 minutes, adjustable), compares, and compares again after three times as long.
-- **Keeps the "before" list fixed** until you say *All fine*, however often the NAS restarts in between.
+- **Keeps the "before" list fixed** as long as something is missing and you have not said *All fine*, however often the NAS restarts in between. When everyone is here, you do not have to press anything: lists are saved as usual, and the next restart starts a new roll call.
 - **One cause, one line.** "Docker Engine does not run" with its containers and ports below it, not ten alarms.
 - **Says where to look**, with the names of the menus in TOS, for about 30 known situations ([rules and sources](docs/RULES.md)).
 - **Ticks off what comes back** and lets you mark what you changed yourself.
@@ -34,6 +34,9 @@ What it leaves out on purpose or cannot see:
 - USB volumes and other places outside `/Volume1`, `/Volume2` and so on
 - system services that start and stop by themselves
 - something that was already broken when the list from before was saved
+- things you install while a roll call still has something open: they are watched only after you end it. The page says so
+- whether an encrypted shared folder is mounted. TOS wants these mounted again after each restart, so the checklist asks for it
+- containers that start and end again and again. For apps and services with one main process the app notices this, when it happens within about ten minutes each time
 
 ## Install and use
 
@@ -68,11 +71,11 @@ All settings are in the app under *Settings*. There is no file to edit.
 | Other apps | no file of another app is read. Only the links in `/usr/local` (name and volume) |
 | Docker | no access to the Docker socket |
 
-Read-only sources: `/proc/self/mountinfo`, `/proc/mdstat`, `/proc/net/{tcp,tcp6,route,fib_trie}`, `/proc/uptime`,
+Read-only sources: `/proc/self/mountinfo`, `/proc/mdstat`, `/sys/fs/ext4/<disk>/errors_count` and the link `/sys/dev/block/<number>` that leads to it, `/proc/net/{tcp,tcp6,route,fib_trie}`, `/proc/uptime`,
 `/proc/sys/kernel/random/boot_id`, `/proc/sys/net/ipv4/ip_local_port_range`, the owner of `/proc/<pid>` of services,
 names and process numbers in `/sys/fs/cgroup`, free space of volumes, and the commands `systemctl show`, `dpkg-query -W`,
 `tos info`, `tos fileservice status`, `tos ssh status`, `tos firewall status`.
-`systemctl show` is asked for the state, the unit file, the folder and the command of each service. The command is
+`systemctl show` is asked for the state, the start time, the unit file, the folder and the command of each service. The command is
 searched for the name of an installed app and is then forgotten: it is neither stored nor logged.
 
 ## Files made while running
@@ -85,7 +88,7 @@ Paths are relative to `/usr/local/nas-roll-call/` unless they start with `/`.
 | `data/store/rolls/*.json` | saved lists | JSON | app, when something lasting changed or on request, at most one automatic list per hour | 60 lists, about 20 KB each; when there are more, automatic ones go first | 30 to 365 days |
 | `data/store/**/*.part` | file being written | JSON | app, while saving | one at a time | removed at once or at the next start |
 | `data/store/**/*.broken` | unreadable file put aside | – | app, after damage | one per damaged file | as long as lists are kept, or until *Delete all lists* |
-| `data/store-<number>/` | the same as `data/store/`, only when `data/store` belongs to another account (the app was installed again and TOS gave it a new account number) | – | app, at its start | one | as `data/store/`. Once both belong to the app, it moves all lists into the one it used last and removes the other |
+| `data/store-<number>/` | the same as `data/store/`, only when `data/store` belongs to another account (the app was installed again and TOS gave it a new account number) | – | app, at its start | one | as `data/store/`. The page then says that there are older lists it cannot read. Once both belong to the app, for example after installing the same package again, it moves all lists into the one it used last and removes the other |
 | `data/store/session/` | empty folder given to the `tos` command, so that it does not look elsewhere | – | app, first start | empty | stays |
 | `webui/` | the page, unpacked from `webui.bz2` | HTML, CSS, JS | postinst | about 80 KB | replaced by updates |
 | `/var/api/nas-roll-call.sock` | connection to TOS | socket, 0660 | app, each start | – | removed at each stop |

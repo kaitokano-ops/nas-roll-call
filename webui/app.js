@@ -7,8 +7,8 @@ const PRIVACY = "@PRIVACY_URL@";
 const VERSION = "@VERSION@";
 const AREAS = ["volumes", "raid", "folders", "apps", "services", "ports", "containers",
   "network", "sharing", "ssh", "firewall"];
-const CHECKS_UPDATE = ["drives", "backup", "rights", "vpn", "media", "smart", "shares", "cron", "usb", "containers"];
-const CHECKS_RESTART = ["drives", "usb", "containers"];
+const CHECKS_UPDATE = ["drives", "encrypted", "backup", "rights", "vpn", "media", "smart", "shares", "cron", "usb", "containers"];
+const CHECKS_RESTART = ["drives", "encrypted", "usb", "containers"];
 
 let view = null;          // what the service last told us
 let tab = "call";
@@ -370,8 +370,9 @@ function quiet() {
   const last = view.lists[0];
   return el("div", { class: "sheet" },
     el("div", {},
-      el("h1", {}, t("quiet_title")),
-      el("p", { class: "lead" }, t("quiet_sub")),
+      el("h1", {}, view.unread ? t("unread_title") : t("quiet_title")),
+      el("p", { class: "lead" }, view.unread ? t("unread_sub") : t("quiet_sub")),
+      view.foreign ? el("p", { class: "early" }, t("foreign_lists")) : null,
       el("p", { class: "facts" }, last && last.taken_at ? el("span", {}, t("quiet_last", { when: when(last.taken_at) })) : null,
         el("span", {}, t("looked", { when: when(view.latest.taken_at) }))),
       el("section", { class: "block" }, el("p", {}, t("quiet_how"))),
@@ -417,6 +418,10 @@ function openCall() {
       el("h1", {}, !n && (sorted.aside.length || result.present < result.called) ? t("missing_none_open") : many("missing", n)),
       callFacts(call, result),
       n ? null : el("p", { class: "lead" }, t("missing_0_sub")),
+      call.all_there ? el("p", {}, t("leave_it")) : null,
+      !call.all_there && view.now - call.opened_at > 24 * 3600
+        ? el("p", { class: "early" }, t("open_long", { when: when(call.opened_at) })) : null,
+      view.foreign ? el("p", { class: "early" }, t("foreign_lists")) : null,
       tally(result, sorted),
       el("p", { class: "count" }, t("of_all", { present: result.present, called: result.called })),
       early ? el("p", { class: "early" }, t(early, { min: minutes(call.next_in) })) : null,

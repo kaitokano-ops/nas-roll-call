@@ -21,6 +21,7 @@ DISK_LOW = 0.05
 GB = 10 ** 9
 
 # How many disks a group can lose and still hold its files. Other kinds: unknown.
+DOWN = ("stopped", "looping")       # a service that is of no use now
 MAY_LOSE = {"raid1": None, "raid4": 1, "raid5": 1, "raid6": 2, "raid10": 1}
 
 # What the owner should look at first.
@@ -185,6 +186,8 @@ class _Comparison:
             return not self.find("volumes", name, kind)
         if has["readonly"] and not was["readonly"] and fresh("readonly"):
             self.add("volumes", name, "readonly", "alarm", "volume_readonly")
+        elif "errors" in was and has.get("errors", 0) > was["errors"] and fresh("errors"):
+            self.add("volumes", name, "errors", "alarm", "volume_errors")
         if was.get("total") and has.get("total"):
             left_was, left_has = was["free"] / was["total"], has["free"] / has["total"]
             if left_has < DISK_LOW <= left_was and fresh("nearly_full"):
@@ -216,6 +219,9 @@ class _Comparison:
                 left[partner], was = was, {}
             if item.get("state") == "inactive" and was.get("state") != "inactive":
                 self.add("raid", name, "inactive", "alarm", "raid_broken")
+            elif item.get("state") == "broken" and was.get("state") != "broken":
+                # Linux keeps the last disk in the count, so the count says nothing here.
+                self.add("raid", name, "broken", "alarm", "raid_broken")
             elif _short(item) > _short(was):
                 can_lose = MAY_LOSE.get(item.get("level"), 0)
                 if can_lose is None:
@@ -281,7 +287,9 @@ class _Comparison:
                 continue
             state = has["state"] if has else "off" if name in resting else "not_loaded"
             hint = self._stopped_hint(name, app)
-            if state == "not_loaded" and self.updated and hint == "service_stopped":
+            if state == "looping":
+                self.add("services", name, "looping", "check", "app_looping" if app else "service_failed", app=app)
+            elif state == "not_loaded" and self.updated and hint == "service_stopped":
                 # A new TOS version may rename or drop its own services.
                 self.add("services", name, "dropped", "note", "service_dropped")
             else:
@@ -296,7 +304,7 @@ class _Comparison:
             self.answer(here)
             if not here:
                 main = next((c["key"] for c in self.changes if c["area"] == "services"
-                             and c["kind"] == "stopped" and c["facts"].get("app") == app), None)
+                             and c["kind"] in DOWN and c["facts"].get("app") == app), None)
                 self.add("services", name, "stopped", "check", self._stopped_hint(name, app), app=app,
                          state="off", under=self.find("apps", app, "gone", "files_gone") or main)
         for name, has in new.items():
@@ -317,7 +325,7 @@ class _Comparison:
         if two and (two["status"] == "absent" or two.get("engine_running") is False):
             # Docker itself is off. That is the one line, and all else hangs on it.
             self.engine_down = next((c["key"] for c in self.changes if c["area"] == "services"
-                                     and c["kind"] == "stopped" and DOCKER.match(c["name"])), None)
+                                     and c["kind"] in DOWN and DOCKER.match(c["name"])), None)
             count = len((one or {}).get("items", {}))
             if count:
                 self.called += count
@@ -362,7 +370,7 @@ class _Comparison:
             self.blind.append({"area": "ports", "when": "now", "why": "random", "from": below})
         stopped = {}
         for change in self.changes:
-            if change["area"] == "services" and change["kind"] == "stopped":
+            if change["area"] == "services" and change["kind"] in DOWN:
                 stopped[change["name"]] = change["key"]
         known = self._ports_of_tos()
         for port, was in old.items():
@@ -576,7 +584,7 @@ class _Comparison:
     def _families(self):
         """Several stopped services of one app, or of one TOS setting, are one line."""
         first = {}
-        stopped = [c for c in self.changes if c["area"] == "services" and c["kind"] in ("stopped", "failed")]
+        stopped = [c for c in self.changes if c["area"] == "services" and c["kind"] in DOWN + ("failed",)]
         for change in sorted(stopped, key=lambda c: ("under" in c, c["kind"] == "failed", not DOCKER.match(c["name"]),
                                                      not self._named_like_app(c), c["key"])):
             app = change["facts"].get("app")

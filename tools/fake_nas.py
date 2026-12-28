@@ -30,6 +30,7 @@ def everyday():
             "Volume2": ["@apps", "Backup", "Films"],
         },
         "raid": {"md0": ["raid5", 4, 4], "md9": ["raid1", 72, 4], "md8": ["raid1", 72, 4]},
+        "raid_state": {},      # disk group -> word of Linux, where it is not "active"
         "apps": {"nas-roll-call": "Volume1", "DockerEngine": "Volume1", "emby": "Volume1",
                  "jellyfin": "Volume1", "tailscale": "Volume1", "mariadb": "Volume2"},
         "versions": {"emby": "4.9.5.0", "jellyfin": "10.11.3", "tailscale": "1.92.1", "mariadb": "11.4.2"},
@@ -40,6 +41,8 @@ def everyday():
         "sockets": ["avahi-daemon", "docker"],     # units that Linux can start on demand
         "static": [],          # units that only other units start
         "commands": {},        # unit -> command, where it is not the usual one
+        "loops": [],           # units whose process ends all the time and is started again
+        "begun": {},           # unit -> when its process was started, after a new start by hand
         "services": {
             "nas-roll-call": ["running", 1900, "nas-roll-call"],
             "docker": ["running", 0, "DockerEngine"],
@@ -135,6 +138,9 @@ class FakeHost:
         if path.endswith("/cgroup.procs") and path.startswith("/sys/fs/cgroup/system.slice/"):
             pid = 100 + list(self.nas["services"]).index(path.split("/")[5][:-len(".service")])
             return "1\n%d\n%d\n" % (pid, pid)
+        for number, volume in enumerate(self.nas["volumes"].values()):
+            if "errors" in volume and volume["fs"] == "ext4":
+                texts["/sys/fs/ext4/dm-%d/errors_count" % (47 + number)] = lambda v=volume: "%d\n" % v["errors"]
         if path not in texts:
             raise Unreadable("not_there", path)
         return texts[path]()
@@ -158,6 +164,8 @@ class FakeHost:
     def link_target(self, path):
         self._check(path)
         name = path.rsplit("/", 1)[1]
+        if path.startswith("/sys/dev/block/"):
+            return "../../devices/virtual/block/dm-" + name.partition(":")[2]
         if name in self.nas["apps"]:
             return "/%s/@apps/%s" % (self.nas["apps"][name], name)
         return None
@@ -205,14 +213,18 @@ class FakeHost:
         lines = ["22 1 9:9 / / ro,relatime - ext4 /dev/md9 rw", "30 22 0:26 / /tmp rw - tmpfs tmpfs rw"]
         for number, (name, v) in enumerate(self.nas["volumes"].items()):
             lines.append("%d 22 0:%d /@ /%s ro,noatime shared:%d - %s /dev/mapper/vg%d-lv0 %s,tmacl,subvol=/@"
-                         % (500 + number, 47 + number, name, 260 + number, v["fs"], number, "ro" if v["ro"] else "rw"))
+                         % (500 + number, 47 + number, name, 260 + number, v["fs"], number,
+                            v["ro"] if isinstance(v["ro"], str) else "ro" if v["ro"] else "rw"))
             lines.append("%d 22 0:%d /@/x /%s/x ro - %s /dev/mapper/vg%d-lv0 rw" % (600 + number, 47, name, v["fs"], number))
         return "\n".join(lines) + "\n"
 
     def _mdstat(self):
         lines = ["Personalities : [raid1] [raid6] [raid5] [raid4]"]
         for name, (level, want, have) in self.nas["raid"].items():
-            lines.append("%s : active %s sdd4[3] sda4[0]" % (name, level))
+            lines.append("%s : %s %s sdd4[3] sda4[0]" % (name, self.nas["raid_state"].get(name, "active"), level))
+            if level in ("raid0", "linear"):    # no counter of disks in these
+                lines.append("      11706562560 blocks super 1.2 512k chunks\n")
+                continue
             lines.append("      11706562560 blocks super 1.2 level 5, 64k chunk [%d/%d] [%s%s]"
                          % (want, have, "U" * have, "_" * (want - have)))
             lines.append("")
@@ -253,7 +265,7 @@ class FakeHost:
         for number, (name, (state, _, app)) in enumerate(nas["services"].items()):
             if state == "gone" or (state in ("dead", "off", "rested") and not everything):
                 continue
-            active = {"running": "active", "exited": "active", "dead": "inactive",
+            active = {"running": "active", "exited": "active", "dead": "inactive", "auto-restart": "activating",
                       "off": "inactive", "rested": "inactive", "failed": "failed"}[state]
             script = name in nas["scripts"]
             command = nas["commands"].get(name) or (
@@ -266,6 +278,10 @@ class FakeHost:
                 "ActiveState=" + active, "SubState=" + {"off": "dead", "rested": "dead"}.get(state, state),
                 "TriggeredBy=" + (name + ".socket" if name in nas["sockets"] else ""),
                 "ExecMainCode=%d" % (state == "rested"), "ExecMainStatus=0",
+                # When its process was started. 0: there is none, or an old start script.
+                "ExecMainStartTimestampMonotonic=%d" % (
+                    0 if script or state == "off" else self.mono if name in nas["loops"]
+                    else nas["begun"].get(name, number + 1)),
                 "FragmentPath=" + ("/run/systemd/generator.late/%s.service" % name if script
                                    else "/etc/systemd/system/%s.service" % name),
                 "UnitFileState=" + ("static" if name in nas["static"] else "disabled" if state == "off" or name == "tos-old"

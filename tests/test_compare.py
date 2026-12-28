@@ -47,6 +47,46 @@ class Quiet(unittest.TestCase):
         self.assertEqual(differ(change)["changes"], [])
 
 
+class SickDisks(unittest.TestCase):
+    """What Linux says about a disk that fails while the NAS runs (texts of kernel 6.12.63)."""
+
+    def volume(self, before, now):
+        one, two = everyday(), everyday()
+        one["volumes"]["Volume2"].update(before, fs="ext4")
+        two["volumes"]["Volume2"].update(now, fs="ext4")
+        return [(c["key"], c.get("hint")) for c in compare(look(one), look(two))["changes"]]
+
+    def test_an_ext4_volume_that_gave_up_is_still_called_writable(self):
+        errors = [("volumes:Volume2:errors", "volume_errors")]
+        self.assertEqual(self.volume({"errors": 0}, {"errors": 3}), errors)
+        self.assertEqual(self.volume({"errors": 3}, {"errors": 4}), errors)
+        self.assertEqual(self.volume({"errors": 3}, {"errors": 3}), [])
+        self.assertEqual(self.volume({"errors": 3}, {"errors": 0}), [], "repaired")
+        self.assertEqual(self.volume({}, {"errors": 3}), [], "nobody knows when they happened")
+        self.assertEqual(self.volume({"errors": 3}, {}), [], "cannot be read now")
+
+    def test_all_words_for_read_only(self):
+        for word in (True, "rw,emergency_ro", "rw,shutdown"):
+            self.assertEqual(self.volume({"errors": 0}, {"errors": 1, "ro": word}),
+                             [("volumes:Volume2:readonly", "volume_readonly")])
+        self.assertEqual(self.volume({}, {"ro": "rw,errors=remount-ro"}), [], "only what it would do")
+
+    def test_a_disk_group_that_linux_calls_broken(self):
+        for before, now in (
+                (("raid0", 2, 2), ("raid0", 2, 2)), (("linear", 2, 2), ("linear", 2, 2)),    # no counter
+                (("raid1", 1, 1), ("raid1", 1, 1)),     # the last disk stays in the count
+                (("raid1", 2, 1), ("raid1", 2, 1)), (("raid1", 2, 2), ("raid1", 2, 1)),
+                (("raid10", 4, 4), ("raid10", 4, 3))):
+            one, two = everyday(), everyday()
+            one["raid"], two["raid"] = {"md0": before}, {"md0": now}
+            two["raid_state"]["md0"] = "broken"
+            result = compare(look(one), look(two))
+            self.assertEqual([(c["key"], c["level"], c["hint"]) for c in result["changes"]],
+                             [("raid:md0:broken", "alarm", "raid_broken")], before)
+            one["raid_state"]["md0"] = "broken"
+            self.assertNotIn("raid:md0:broken", keys(compare(look(one), look(two))), "known already")
+
+
 class Volumes(unittest.TestCase):
     def test_a_disk_with_a_new_name_is_one_line(self):
         def change(nas):

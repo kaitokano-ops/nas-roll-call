@@ -52,6 +52,9 @@ MADE_BY_SOFTWARE = re.compile(
     r"^(lo|docker|br-|veth|virbr|vnet|vboxnet|tap|tun|tnas|ppp|wg|tailscale|zt|cni|flannel|ifb|dummy|sit|gre)"
 )
 
+# Words in the mount table for a file system that takes no more changes.
+CLOSED = frozenset(("ro", "emergency_ro", "shutdown"))
+
 APP_FOLDER = re.compile(r"/(?:usr/local|Volume\d+/@apps)/([a-z][a-z0-9_.+-]*)(?:/|\s|$)", re.I)
 
 
@@ -124,8 +127,13 @@ def read_volumes(host, _areas):
         if not match:
             continue
         # The sandbox of this app shows every place as read-only. The options of
-        # the file system itself (the last field) tell the truth.
-        volume = {"fs": tail[0], "readonly": "ro" in tail[2].split(",")}
+        # the file system itself (the last field) tell the truth. New kernels have two
+        # more words for a file system that gave up after errors.
+        volume = {"fs": tail[0], "readonly": not CLOSED.isdisjoint(tail[2].split(","))}
+        if tail[0] == "ext4":
+            errors = _ext4_errors(host, fields[2])
+            if errors is not None:
+                volume["errors"] = errors
         try:
             total, free, number = host.space(fields[4])
             volume["total"], volume["free"] = total, free
@@ -138,6 +146,19 @@ def read_volumes(host, _areas):
         # This app itself lives on a volume, so "none" means "could not see".
         raise Unreadable("not_understood", "no volume in the mount table")
     return ok(items)
+
+
+def _ext4_errors(host, number):
+    """How many errors this file system ever had, or None when the NAS does not say.
+
+    Newer kernels (6.1.140, 6.6.100, 6.12 and later) still call an ext4 volume writable
+    after it gave up because of an error. Only this number tells.
+    """
+    try:
+        disk = (host.link_target("/sys/dev/block/" + number) or "").rpartition("/")[2]
+        return int(host.read_text("/sys/fs/ext4/%s/errors_count" % disk)) if disk else None
+    except (Unreadable, ValueError):
+        return None
 
 
 def read_raid(host, _areas):
@@ -234,7 +255,7 @@ def read_apps(host, _areas):
 
 SHOW = ["Id", "MainPID", "ControlGroup", "LoadState", "ActiveState", "SubState", "UnitFileState",
         "FragmentPath", "SourcePath", "WorkingDirectory", "ExecStart",
-        "TriggeredBy", "ExecMainCode", "ExecMainStatus"]
+        "TriggeredBy", "ExecMainCode", "ExecMainStatus", "ExecMainStartTimestampMonotonic"]
 DOCKER = re.compile(r"^docker(d|-?engine)?\.service$", re.I)
 
 
@@ -268,6 +289,11 @@ def read_services(host, areas):
         uid = _uid(host, unit) if state == "running" else 0
         if uid:
             item["uid"] = uid
+        # The start time of its process, for the engine only. What Linux starts on demand
+        # has another process each time, and that is fine.
+        begun = unit.get("ExecMainStartTimestampMonotonic", "0")
+        if begun not in ("", "0") and (app or DOCKER.match(name) or not unit.get("TriggeredBy")):
+            item["begun"] = begun
         items[name] = item
     if not items:
         raise Unreadable("not_understood", "no service in the answer")
@@ -538,7 +564,7 @@ READERS = {
 
 UNKNOWN = object()          # the look could not see this
 MISSING = object()          # the look saw that it is not there
-RESTLESS = ("free", "uid", "space", "work")     # changes all the time, or only with an account
+RESTLESS = ("free", "uid", "space", "work", "errors")   # changes all the time, or only with an account
 WINDOW = 6                  # looks that must agree before something leaves the list
 
 

@@ -12,8 +12,12 @@ The life of the app in short:
 3. The app waits until the NAS has settled, compares, waits again and compares
    a second time. After that it keeps looking, so things that come back are
    ticked off.
-4. The owner ends the roll call with "All fine". Only then the present state
-   becomes the new normal.
+4. The owner ends the roll call with "All fine". Then the present state becomes
+   the new normal.
+5. Many owners will not press anything after "Everyone is here". So a finished roll
+   call with nothing open does not stand in the way: lists are saved as in quiet
+   times, and the next restart files it away and opens a new one. Otherwise an app
+   installed in between would be on no list, and nobody would miss it.
 """
 
 import errno
@@ -33,6 +37,8 @@ MANUAL_WINS = 24 * 3600       # a list saved by hand shortly before is preferred
 CLOCK_SLACK = 600             # clocks are set right after a restart
 KEEP_LISTS = 60
 KEEP_CALLS = 20
+WATCHED = 24 * 3600           # after this time a roll call with nothing open is over
+LOOPS = 2                     # another process at so many looks in a row is a loop
 FIRST_WAIT = (5, 10, 15, 20, 30)          # minutes the owner may choose
 DAYS_KEPT = (30, 90, 180, 365)
 DEFAULTS = {"wait": 10, "days": 180}
@@ -43,8 +49,9 @@ class Refused(Exception):
 
 
 class Engine:
-    def __init__(self, host, store):
+    def __init__(self, host, store, foreign=False):
         self.host, self.store = host, store
+        self.foreign = foreign              # lists of another account lie next to ours
         self.lock = threading.RLock()       # guards everything below
         self.looking = threading.Lock()     # only one look at the NAS at a time
         self.wake = threading.Event()
@@ -54,6 +61,7 @@ class Engine:
         self.latest = None                  # the last look
         self.looked_at = None               # monotonic time of the last look
         self.tidied_at = None               # monotonic time of the last tidying
+        self.starts = (None, None, {})      # when and in which start of the NAS, service -> (process, loops)
         self.lines = {}                     # short facts about saved lists
         self.unsaved = False                # the state in memory is newer than the file
         self.later = False                  # it has news that can wait an hour
@@ -70,7 +78,13 @@ class Engine:
         """Read the state file. Until that worked once, it is never overwritten."""
         if not self.known:
             state = self.store.load_state() or {}
-            self.state = self._fresh_state(state if state.get("schema") == SCHEMA else {})
+            state = self._fresh_state(state if state.get("schema") == SCHEMA else {})
+            if not state["boot_id"]:
+                # The state is lost, but the newest list knows the start it was made in.
+                last = self.store.newest_roll()
+                for name in ("boot_id", "tos_version"):
+                    state[name] = state[name] or (last and last["system"].get(name))
+            self.state = state
             self.known = True
 
     def _save(self, state=None):
@@ -137,6 +151,7 @@ class Engine:
         with self.looking:
             roll = take_roll(self.host, reason, note)
             with self.lock:
+                self._find_loops(roll)
                 self.latest, self.looked_at = roll, self.host.monotonic()
                 self.trouble = False        # what goes wrong from here on sets it again
                 try:
@@ -145,6 +160,28 @@ class Engine:
                 except OSError as error:
                     self._note(error)
             return roll
+
+    def _find_loops(self, roll):
+        """A service that starts and ends again and again looks fine at each single look.
+
+        It has another process each time. Once is normal, for example after an update of
+        the app. Extra looks in between do not count.
+        """
+        area, boot, now = roll["areas"]["services"], roll["system"]["boot_id"], self.host.monotonic()
+        begun = {name: item.pop("begun") for name, item in area["items"].items() if "begun" in item}
+        if area["status"] != "ok":
+            return
+        at, same_boot, known = self.starts
+        if boot != same_boot:
+            at, known = None, {}
+        if at is None or now - at >= LOOK_EVERY * 0.9:
+            known = {name: (time, known[name][1] + 1 if known.get(name, (time,))[0] != time else 0)
+                     for name, time in begun.items()}
+            self.starts = (now, boot, known)
+        for name, (_, loops) in known.items():
+            item = area["items"].get(name)
+            if item and item["state"] in ("running", "starting") and loops >= LOOPS:
+                item["state"] = "looping"
 
     def _follow(self, roll):
         self._load()
@@ -159,12 +196,28 @@ class Engine:
             state["boot_id"], self.unsaved = boot, True
         if version and version != state["tos_version"]:
             state["tos_version"], self.unsaved = version, True
-        if state["call"]:
+        if state["call"] and not self._over():
             self.unsaved = self._compare(roll) or self.unsaved
-        else:
+        if not state["call"] or self._all_there():
             self._maybe_save(roll)
         if self.unsaved:
             self._save()
+
+    def _all_there(self):
+        """A roll call with its last result, and nothing is open or was set aside."""
+        call = self.state["call"]
+        return bool(call and call["stage"] == "done" and call["fresh"]
+                    and all(c["level"] == "note" for c in call["result"]["changes"]))
+
+    def _over(self):
+        """What changes from now on has nothing to do with the restart any more.
+
+        As long as an area cannot be seen that could be seen before, it is not over:
+        something may be missing in there.
+        """
+        return (self._all_there() and self._settled_for(self.state["call"]) >= WATCHED
+                and not any(b["when"] == "now" and b["why"] != "random"
+                            for b in self.state["call"]["result"]["blind"]))
 
     # -- quiet times -----------------------------------------------------------------------
 
@@ -234,7 +287,8 @@ class Engine:
         moment = roll["taken_at"]
         if restarted:
             moment -= roll["system"]["uptime"] or 0
-        if call:
+        finished = self._all_there()
+        if call and not finished:
             # Still open from an earlier restart: keep its "before" list.
             call["restarts"] += 1 if restarted else 0
             call["updated"] = call["updated"] or updated
@@ -246,6 +300,9 @@ class Engine:
             log.info("another restart while a roll call is open")
             return
         before_id = self._best_before(moment)
+        if finished:
+            self.state["past"] = self._past_with(call, call["result"], call["back"], call["result"]["now_at"])
+            self.state["call"] = None
         if before_id is None:
             return
         self.state["call"] = {
@@ -413,6 +470,8 @@ class Engine:
             view = {
                 "trouble": trouble,
                 "blind": bool(latest and not latest["system"]["boot_id"]),   # restarts go unseen
+                "unread": not self.known,       # nobody knows whether the NAS restarted
+                "foreign": self.foreign,
                 "now": int(self.host.now()),
                 "settings": dict(self.state["settings"]),
                 "latest": latest and {
@@ -433,7 +492,8 @@ class Engine:
             }
             if call:
                 left = max(0, int(self._due(call) - self._settled_for(call)))
-                view["call"] = dict(call, next_in=left if call["stage"] != "done" else None)
+                view["call"] = dict(call, next_in=left if call["stage"] != "done" else None,
+                                    all_there=self._all_there())
                 for inner in ("mark", "boot", "moment", "used_id", "seen"):
                     view["call"].pop(inner)
             return view
@@ -508,6 +568,25 @@ class Engine:
             call["ticks"] = (rest + [item] if on else rest)[-40:]
             self._save()
 
+    def _past_with(self, call, result, back, closed_at):
+        """The finished roll calls, with this one as the newest."""
+        aside = set(call["aside"])
+        still = [c for c in result["changes"] if c["level"] != "note" and c["key"] not in aside]
+        return (self.state["past"] + [{
+            "id": "%010d" % call["opened_at"],
+            "opened_at": call["opened_at"],
+            "closed_at": closed_at,
+            "restarts": call["restarts"],
+            "updated": call["updated"],
+            "from_version": result["from_version"],
+            "to_version": result["to_version"],
+            "open": len([c for c in still if not c.get("under")]),
+            "back": len([c for c in back if not c.get("under")]),
+            "result": result,
+            "aside": call["aside"],
+            "back_items": back,
+        }])[-KEEP_CALLS:]
+
     def close_call(self):
         """All fine: the present state is the new normal."""
         with self.lock:
@@ -520,24 +599,8 @@ class Engine:
             except OSError as error:
                 self._note(error)   # the owner may still go on, and the last result stands
             result, back = call["result"] or compare(roll, roll), call["back"]
-            aside = set(call["aside"])
-            still = [c for c in result["changes"] if c["level"] != "note" and c["key"] not in aside]
-            past = {
-                "id": "%010d" % call["opened_at"],
-                "opened_at": call["opened_at"],
-                "closed_at": roll["taken_at"],
-                "restarts": call["restarts"],
-                "updated": call["updated"],
-                "from_version": result["from_version"],
-                "to_version": result["to_version"],
-                "open": len([c for c in still if not c.get("under")]),
-                "back": len([c for c in back if not c.get("under")]),
-                "result": result,
-                "aside": call["aside"],
-                "back_items": back,
-            }
             # First the disk, then the memory. A full disk leaves the call open.
-            after = dict(self.state, call=None, past=(self.state["past"] + [past])[-KEEP_CALLS:])
+            after = dict(self.state, call=None, past=self._past_with(call, result, back, roll["taken_at"]))
             # What could not be seen in this look stays open in the new list. The list from
             # before may know just what the owner has given up. The next looks fill it in.
             kept = fill_gaps(roll, None)

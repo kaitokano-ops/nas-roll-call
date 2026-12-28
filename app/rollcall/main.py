@@ -9,7 +9,7 @@ import threading
 from . import APP_ID, VERSION
 from .engine import Engine
 from .host import Host
-from .store import Store, choose_folder
+from .store import Store, choose_folder, foreign_folder
 from .web import Server, make_socket_folder
 
 HOME = "/usr/local/" + APP_ID
@@ -30,7 +30,8 @@ def main():
     set_up_log()
     log = logging.getLogger("main")
     try:
-        folder = choose_folder(os.path.join(HOME, "data"), os.getuid())
+        data, uid = os.path.join(HOME, "data"), os.getuid()
+        folder = choose_folder(data, uid)
         store = Store(folder)
         session = os.path.join(folder, "session")
         try:
@@ -41,7 +42,7 @@ def main():
         for sign in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sign, lambda *_: ending.set())
         make_socket_folder(SOCKET, wait=ending.wait)
-        engine = Engine(Host(session), store)
+        engine = Engine(Host(session), store, foreign_folder(data, uid))
         server = Server(SOCKET, engine)
     except OSError as error:
         log.error("could not start: %s (%s)", error.strerror, error.filename)

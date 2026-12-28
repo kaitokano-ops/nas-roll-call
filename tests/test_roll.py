@@ -44,7 +44,7 @@ class Reading(unittest.TestCase):
     def test_services_know_their_app_and_passing_ones_are_left_out(self):
         items = look()["areas"]["services"]["items"]
         self.assertEqual(items["docker.service"]["app"], "DockerEngine")
-        self.assertEqual(items["jellyfin.service"], {"state": "running", "app": "jellyfin", "uid": 1902})
+        self.assertEqual(items["jellyfin.service"], {"state": "running", "app": "jellyfin", "uid": 1902, "begun": "4"})
         self.assertNotIn("systemd-timedated.service", items)
         self.assertNotIn("app", items["cron.service"])
         self.assertEqual(items["emby.service"]["uid"], 1901, "a start script has no main process")

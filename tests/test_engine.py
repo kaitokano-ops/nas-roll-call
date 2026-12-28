@@ -12,7 +12,7 @@ import context  # noqa: F401
 from fake_nas import FakeHost, after_update, everyday
 from rollcall.engine import LOOK_EVERY, Engine, Refused
 from rollcall.roll import take_roll
-from rollcall.store import Store, choose_folder
+from rollcall.store import Store, choose_folder, foreign_folder
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
 
@@ -494,6 +494,151 @@ class Life(unittest.TestCase):
         self.go_on(HOUR)
         self.assertEqual(self.missing(), [])
 
+    def install(self, name):
+        self.host.nas["apps"][name] = "Volume1"
+        self.host.nas["services"][name] = ["running", 1950, name]
+        self.host.nas["folders"]["Volume1"].append(name)
+
+    def test_nobody_presses_all_fine_and_a_newer_app_dies(self):
+        for gone in (False, True):
+            self.setUp()
+            self.engine.look()
+            self.restart()
+            self.go_on(HOUR)
+            self.assertTrue(self.engine.view()["call"]["all_there"])
+            self.install("immich")
+            self.go_on(3 * DAY)
+            self.assertEqual([r for r, _ in self.lists()], ["auto", "first"])
+            self.assertEqual(self.engine.view()["call"]["restarts"], 1, "the page still shows the old one")
+
+            def march(nas):
+                nas["version"] = "7.0.1720"
+                if gone:
+                    del nas["apps"]["immich"], nas["services"]["immich"]
+                    nas["folders"]["Volume1"].remove("immich")
+                else:
+                    nas["services"]["immich"][0] = "dead"
+            self.restart(march)
+            self.go_on(HOUR)
+            self.assertEqual(self.missing(), ["apps:immich:gone", "folders:Volume1/immich:gone"] if gone
+                             else ["services:immich.service:stopped"])
+            view = self.engine.view()
+            self.assertEqual((view["call"]["restarts"], view["call"]["all_there"]), (1, False))
+            past, = view["past"]
+            self.assertEqual((past["open"], past["restarts"], past["updated"]), (0, 1, False))
+            self.assertGreater(self.host.wall - past["closed_at"], DAY)
+            self.assertEqual(self.engine.past_call(past["id"])["result"]["from_version"], "7.0.1536")
+
+    def test_what_the_owner_removes_days_later_is_not_missed(self):
+        self.engine.look()
+        self.restart()
+        self.go_on(DAY + HOUR)
+
+        def remove(nas):
+            del nas["apps"]["emby"], nas["services"]["emby"], nas["ports"][8920]
+        remove(self.host.nas)
+        self.go_on(2 * HOUR)
+        call = self.engine.view()["call"]
+        self.assertTrue(call["all_there"])
+        self.assertEqual([r for r, _ in self.lists()], ["auto", "first"])
+        self.restart()
+        self.go_on(HOUR)
+        self.assertEqual(self.missing(), [])
+        self.engine.check_now()
+        self.assertEqual(self.missing(), [])
+
+    def test_an_area_that_was_dark_for_days_is_still_compared(self):
+        self.engine.look()
+        self.restart(lambda nas: nas["broken"].__setitem__("systemctl show", "failed"))
+        self.host.nas["services"]["emby"][0] = "dead"
+        self.go_on(2 * DAY)
+        self.assertEqual(self.missing(), [])
+        del self.host.nas["broken"]["systemctl show"]
+        self.go_on(LOOK_EVERY)
+        self.assertEqual(self.missing(), ["services:emby.service:stopped"])
+
+    def test_a_late_failure_on_the_first_day_is_still_called(self):
+        self.engine.look()
+        self.restart()
+        self.go_on(5 * HOUR)
+        self.host.nas["services"]["emby"][0] = "failed"
+        self.go_on(HOUR)
+        self.assertEqual(self.missing(), ["services:emby.service:stopped"])
+        self.go_on(3 * DAY)
+        self.assertEqual(self.missing(), ["services:emby.service:stopped"], "open, so it stays")
+        self.assertEqual(self.lists(), [("first", "")])
+
+    def test_with_something_set_aside_the_list_from_before_stays(self):
+        self.engine.look()
+        self.restart(lambda nas: nas["services"]["emby"].__setitem__(0, "dead"))
+        self.go_on(HOUR)
+        self.engine.set_aside("services:emby.service:stopped", True)
+        self.go_on(2 * DAY)
+        self.assertEqual(self.lists(), [("first", "")])
+        self.restart()
+        self.go_on(HOUR)
+        call = self.engine.view()["call"]
+        self.assertEqual((call["restarts"], call["all_there"], call["aside"]), (2, False, ["services:emby.service:stopped"]))
+
+    def test_a_restart_soon_after_everyone_is_here(self):
+        self.engine.look()
+        self.restart()
+        self.go_on(40 * MINUTE)
+        self.assertTrue(self.engine.view()["call"]["all_there"])
+        self.restart(lambda nas: nas["services"]["emby"].__setitem__(0, "dead"))
+        view = self.engine.view()
+        self.assertEqual((len(view["past"]), view["call"]["stage"]), (1, "waiting"))
+        self.go_on(HOUR)
+        self.assertEqual(self.missing(), ["services:emby.service:stopped"])
+
+    # services that start again and again
+
+    def looping(self, *names):
+        self.host.nas["loops"] = list(names)
+
+    def test_a_service_that_starts_again_and_again_is_not_back(self):
+        self.engine.look()
+        self.go_on(HOUR)
+        self.restart(lambda nas: nas.__setitem__("loops", ["jellyfin"]))
+        self.go_on(HOUR)
+        self.assertEqual(self.missing(), ["services:jellyfin.service:looping"])
+        self.mark("services:jellyfin.service:looping")
+        for state in ("running", "auto-restart", "running"):    # the owner presses "Look again now"
+            self.host.nas["services"]["jellyfin"][0] = state
+            self.host.pass_time(20)
+            self.engine.check_now()
+            self.assertEqual(self.engine.view()["call"]["aside"], ["services:jellyfin.service:looping"])
+        self.looping()
+        self.go_on(HOUR)
+        call = self.engine.view()["call"]
+        self.assertEqual(self.missing(), [])
+        self.assertEqual([b["name"] for b in call["back"]], ["jellyfin.service"])
+
+    def test_one_new_process_is_no_loop(self):
+        self.engine.look()
+        self.restart()
+        self.go_on(HOUR)
+        self.host.nas["begun"]["jellyfin"] = 9001       # an update of the app
+        for number in range(1, 7):
+            self.go_on(LOOK_EVERY)
+            self.assertEqual(self.missing(), [])
+            if number == 3:
+                self.host.nas["begun"]["jellyfin"] = 9002
+
+    def test_a_loop_in_quiet_times_does_not_wake_the_disks(self):
+        self.engine.look()
+        self.looping("jellyfin", "avahi-daemon")
+        self.go_on(3 * DAY)
+        self.assertEqual([r for r, _ in self.lists()], ["auto", "first"])
+        roll = self.engine.read_list(self.engine.view()["lists"][0]["id"])
+        services = roll["areas"]["services"]["items"]
+        self.assertEqual(services["jellyfin.service"]["state"], "looping")
+        self.assertEqual(services["avahi-daemon.service"]["state"], "running", "Linux starts it on demand")
+        self.assertFalse([n for n, i in services.items() if "begun" in i], "kept in memory only")
+        self.restart()
+        self.go_on(HOUR)
+        self.assertEqual(self.missing(), [], "it was like that before")
+
     def test_aside_ticks_and_another_before(self):
         self.engine.look()
         other = self.engine.save_now("x")
@@ -802,13 +947,39 @@ class Life(unittest.TestCase):
             self.go_on(HOUR)
             with self.assertRaises(OSError):
                 self.engine.change_settings({"wait": 5})
-        self.assertTrue(self.engine.view()["trouble"])
+        view = self.engine.view()
+        self.assertEqual((view["trouble"], view["unread"], view["call"]), (True, True, None))
         with open(path) as kept:
             self.assertEqual(kept.read(), wanted)
         store.load_state = plain
         self.go_on(LOOK_EVERY)
         self.assertEqual(self.missing(), ["services:emby.service:stopped"])
-        self.assertFalse(self.engine.view()["trouble"])
+        view = self.engine.view()
+        self.assertEqual((view["trouble"], view["unread"]), (False, False))
+
+    def test_a_restart_is_noticed_also_when_the_state_is_lost(self):
+        for text in (None, "", '{"schema": 99, "boot_id": "x"}'):
+            self.setUp()
+            self.engine.look()
+            path = os.path.join(self.folder, "state.json")
+
+            def lose(nas, text=text):
+                os.unlink(path)
+                if text is not None:
+                    with open(path, "w") as out:
+                        out.write(text)
+                nas["services"]["emby"][0] = "dead"
+            self.restart(lose)
+            self.go_on(HOUR)
+            self.assertEqual(self.missing(), ["services:emby.service:stopped"])
+            self.assertEqual(self.engine.view()["call"]["result"]["from_version"], "7.0.1536")
+
+    def test_no_restart_is_made_up_when_the_state_is_lost(self):
+        self.engine.look()
+        os.unlink(os.path.join(self.folder, "state.json"))
+        self.engine = Engine(self.host, Store(self.folder))
+        self.go_on(HOUR)
+        self.assertIsNone(self.engine.view()["call"])
 
     def test_a_list_that_cannot_be_read_right_now_keeps_the_call(self):
         self.engine.look()
@@ -1035,12 +1206,19 @@ class Life(unittest.TestCase):
             return os.stat_result((info.st_mode, 0, 0, 1, me + 1 if path == mine else info.st_uid, 0, 0, 0, 0, 0))
         with unittest.mock.patch("os.lstat", of_somebody_else):
             other = choose_folder(self.folder, me)
+            with self.assertLogs("store", "WARNING"):
+                self.assertTrue(foreign_folder(self.folder, me), "the page tells it")
+        self.assertFalse(foreign_folder(self.folder, me))
         self.assertEqual(other, mine + "-%d" % me)
         self.assertEqual(choose_folder(self.folder, me), other)
         os.rmdir(other)
         os.rmdir(mine)
         os.symlink("/", mine)
         self.assertEqual(choose_folder(self.folder, me), other, "a link is never followed")
+
+    def test_the_page_tells_of_lists_that_belong_to_somebody_else(self):
+        self.assertFalse(self.engine.view()["foreign"])
+        self.assertTrue(Engine(self.host, Store(self.folder), True).view()["foreign"])
 
     def test_the_before_list_is_lost(self):
         self.engine.look()
