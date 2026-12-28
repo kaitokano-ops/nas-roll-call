@@ -3,6 +3,9 @@
 #   $1 = configure, $2 = version that was installed before (empty when new)
 set -e
 
+# The App Center can start this script with a short PATH.
+export PATH="${PATH:-/bin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 APP_ID="nas-roll-call"
 APP="/usr/local/${APP_ID}"
 UNIT="/etc/systemd/system/${APP_ID}.service"
@@ -98,8 +101,9 @@ if [ ! -d /var/api ]; then
 fi
 
 # --- service ----------------------------------------------------------------------
-# A real file and not a link: at power-on systemd reads its units before the data
-# volume is there, and a link into the volume would be skipped.
+# The guide asks for the unit in init.d/ only and does not allow this copy. It is made
+# all the same and named in the README: at power-on systemd reads its units before the
+# data volume is there, and a link into the volume would be skipped.
 rm -f "${UNIT}"
 cp "${APP}/init.d/${APP_ID}.service" "${UNIT}"
 chmod 0644 "${UNIT}"

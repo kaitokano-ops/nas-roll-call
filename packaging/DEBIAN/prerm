@@ -2,6 +2,9 @@
 # Runs before removal and before each update. Nothing here may stop dpkg.
 set -e
 
+# The App Center can start this script with a short PATH.
+export PATH="${PATH:-/bin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 APP_ID="nas-roll-call"
 
 case "$1" in

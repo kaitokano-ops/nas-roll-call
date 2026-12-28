@@ -41,7 +41,7 @@ What it leaves out on purpose or cannot see:
 2. The first list is written within seconds, and from then on the app keeps it up to date. If the page says that the service does not answer, press *Enable* in the App Center once: on some systems TOS makes the account of the app only after the installation.
 3. After an update or restart, open the app. If TOS did not start it, press *Enable* in the App Center. The comparison still works, because the list from before is on disk.
 
-Update: through the App Center. Your lists stay.
+Update: through the App Center. The install scripts keep your lists during a normal package update. An update through the App Center itself is not tested yet. If it removes the old version first, the lists are deleted with it. To be safe, save them before: *Settings › Download everything (JSON)*. You can read that file, but the app cannot load it again.
 Remove: through the App Center. **This deletes all lists**, also when TOS offers to keep settings. *Settings › Download everything (JSON)* saves them first.
 
 ## Configuration
@@ -63,7 +63,7 @@ All settings are in the app under *Settings*. There is no file to edit.
 | Network | none: no port, no outgoing connection. The page is served by TOS, the service listens on `/var/api/nas-roll-call.sock` (rights 0660) |
 | Who can reach the service | From the network only TOS, after signing in. TOS checks the session; the app only checks that one is present. Other apps installed on the same NAS could reach the local connection, so install only apps you trust |
 | Files written by the service | `/usr/local/nas-roll-call/data`, the socket above. `/tmp` is writable only because `/var/api` leads to `/tmp/api` on TOS |
-| Files written by the install scripts | the unpacked page `webui/`, the unit file `/etc/systemd/system/nas-roll-call.service` and its link in `multi-user.target.wants/` |
+| Files written by the install scripts | the unpacked page `webui/`, a copy of the unit file at `/etc/systemd/system/nas-roll-call.service` (**not allowed by the app guide**, see [below](#two-exceptions-from-the-app-guide)) and its link in `multi-user.target.wants/` |
 | Shared folders | none requested. Only the *names* of the top folders of each volume are listed, where TOS allows it |
 | Other apps | no file of another app is read. Only the links in `/usr/local` (name and volume) |
 | Docker | no access to the Docker socket |
@@ -81,7 +81,7 @@ Paths are relative to `/usr/local/nas-roll-call/` unless they start with `/`.
 
 | Path | Purpose | Format | Made by, when | Limit | Life |
 |---|---|---|---|---|---|
-| `data/store/state.json` | open roll call, last 20 finished ones, settings | JSON | app, first start; during a roll call when something changed, at most once an hour if nobody uses the page | about 2 MB | stays over updates |
+| `data/store/state.json` | open roll call, last 20 finished ones, settings | JSON | app, first start; during a roll call when something changed, at most once an hour if nobody uses the page | about 2 MB | stays over normal package updates |
 | `data/store/rolls/*.json` | saved lists | JSON | app, when something lasting changed or on request, at most one automatic list per hour | 60 lists, about 20 KB each; when there are more, automatic ones go first | 30 to 365 days |
 | `data/store/**/*.part` | file being written | JSON | app, while saving | one at a time | removed at once or at the next start |
 | `data/store/**/*.broken` | unreadable file put aside | – | app, after damage | one per damaged file | as long as lists are kept, or until *Delete all lists* |
@@ -98,7 +98,7 @@ On quiet days nothing is written, so sleeping disks are not woken by saving.
 
 ## Two exceptions from the app guide
 
-- **A copy of the unit file lies in `/etc/systemd/system`.** The guide (chapters 4, 12 and 20) wants the unit only in `/usr/local/nas-roll-call/init.d/`. The original is there. But a link to it leads into the data volume, and at power-on systemd reads its units before that volume is mounted. The [systemd manual](https://github.com/systemd/systemd/blob/v249/man/systemctl.xml) says that linked unit files must be reachable when systemd starts, and [issue 11](https://github.com/terramaster-tos/tos-app-pkg-tools/issues/11) shows apps that do not start after a restart for this reason. That is the one moment this app exists for. The copy is identical, is renewed by updates and is deleted when the app is removed. When TOS starts apps after mounting the volume itself, the copy can go.
+- **The unit file is also copied to `/etc/systemd/system`. The app guide does not allow this** (chapters 4 and 12, appendix C). The original is in `/usr/local/nas-roll-call/init.d/`, as the guide asks, and the copy is identical. The reason: at power-on systemd reads its units before the volume with the app is mounted. A link into the volume leads nowhere at that moment, and the app stays off until somebody presses *Enable* ([issue 11](https://github.com/terramaster-tos/tos-app-pkg-tools/issues/11), [systemd manual](https://github.com/systemd/systemd/blob/v249/man/systemctl.xml#L696-L703)). This app exists for exactly that moment. The copy is the only file the package puts into `/etc`; the link next to it is made by `systemctl enable`. Each update renews the copy, and removal deletes it. This rests on the sources above, not on a test on a TerraMaster NAS. If TerraMaster wants the rule kept without exception, a version without the copy will follow. The owner then has to press *Enable* after a restart, until TOS starts apps itself once the volume is there.
 - **`TimeoutStartSec` is 150 seconds instead of 30.** For the same reason the service waits until the volume is there. It ends the wait by itself as soon as its program can be seen, and gives up after 140 seconds with the reason in the journal.
 
 When the app is removed, the script looks for `/Volume<number>/@apps/nas-roll-call` on each volume, because dpkg has already

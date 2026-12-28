@@ -203,6 +203,18 @@ class Play(unittest.TestCase):
         self.assertEqual(os.stat(self.app("data")).st_mode & 0o7777, 0o1770)
         self.assertEqual(self.note("rights"), ["chgrp allusers " + self.app("data")])
 
+    def test_a_short_path(self):
+        # The App Center may start the scripts with hardly any folders in PATH.
+        os.symlink("/usr/bin", self.at("usr/bin"))
+        self.unpack()
+        self.run_script("postinst", "configure", "", PATH=self.play)
+        self.assertTrue(os.path.isfile(self.app("webui/index.html")))
+        self.assertTrue(os.path.isfile(self.at("etc/systemd/system/%s.service" % APP)))
+        self.run_script("prerm", "remove", PATH=self.play)
+        self.run_script("postrm", "remove", PATH=self.play)
+        self.assertFalse(os.path.exists(self.at("etc/systemd/system/%s.service" % APP)))
+        self.assertFalse(os.path.exists(self.app("webui")))
+
     def test_systemctl_that_always_fails(self):
         self.install(SYSTEMCTL_FAILS="1")
         self.assertTrue(os.path.exists(self.app("webui/index.html")))

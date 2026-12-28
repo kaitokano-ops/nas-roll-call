@@ -2,6 +2,9 @@
 # Runs after removal. Only paths of this app are touched. An update keeps the data.
 set -e
 
+# The App Center can start this script with a short PATH.
+export PATH="${PATH:-/bin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 APP_ID="nas-roll-call"
 APP="/usr/local/${APP_ID}"
 
