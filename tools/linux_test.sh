@@ -48,6 +48,13 @@ check "the page data comes" until_true answers
 PID="$(systemctl show -p MainPID --value "${ID}.service")"
 [ "$(stat -c %U "/proc/${PID}")" = "${ID}" ] && ok "it does not run as root" || bad "it does not run as root"
 [ -z "$(ss -Hlntp | grep "pid=${PID}," || true)" ] && ok "no network port" || bad "no network port"
+BOOT=/proc/sys/kernel/random/boot_id
+echo "-- the number of this start, seen by root, by the account, and by the account inside the service"
+ls -l "${BOOT}"; grep random /proc/self/mountinfo
+cut -c1-8 "${BOOT}"
+setpriv --reuid="${ID}" --regid=allusers --clear-groups cut -c1-8 "${BOOT}"
+nsenter -t "${PID}" -m setpriv --reuid="${ID}" --regid=allusers --clear-groups cut -c1-8 "${BOOT}"
+nsenter -t "${PID}" -m grep -E " /proc| /sys/fs| /dev " /proc/self/mountinfo | cut -c1-160
 check "a list was saved" until_true has_list
 check "the state was saved" until_true has_state
 find "${APP}/data/" -printf '%M %u %s %p\n'
