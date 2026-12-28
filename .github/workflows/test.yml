@@ -38,6 +38,7 @@ jobs:
           - {runner: ubuntu-latest, platform: x86_64}
           - {runner: ubuntu-24.04-arm, platform: aarch64}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7
       - run: python3 tools/build.py

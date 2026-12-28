@@ -26,8 +26,7 @@ has_state() { [ -n "$(find "${APP}/data/" -name state.json)" ]; }
 until_true() { local n=0; until "$@" >/dev/null 2>&1; do n=$((n+1)); [ "$n" -ge 40 ] && return 1; sleep 1; done; }
 report() { systemctl status "${ID}.service" --no-pager -l; journalctl -u "${ID}.service" --no-pager -n 40; }
 
-. /etc/os-release
-echo "== ${PRETTY_NAME}, $(systemctl --version | head -1), $(python3 --version), $(uname -rm)"
+echo "== $(. /etc/os-release; echo "${PRETTY_NAME}"), $(systemctl --version | head -1), $(python3 --version), $(uname -rm)"
 echo "== a volume, the main group and the socket folder, as on TOS"
 truncate -s 300M /tmp/volume.img
 mkfs.ext4 -q /tmp/volume.img
