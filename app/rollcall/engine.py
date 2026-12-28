@@ -412,6 +412,7 @@ class Engine:
                 ids, trouble = [], True
             view = {
                 "trouble": trouble,
+                "blind": bool(latest and not latest["system"]["boot_id"]),   # restarts go unseen
                 "now": int(self.host.now()),
                 "settings": dict(self.state["settings"]),
                 "latest": latest and {

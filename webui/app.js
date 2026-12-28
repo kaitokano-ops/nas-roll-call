@@ -161,7 +161,7 @@ async function refresh() {
     const fresh = await ask("state");
     const same = JSON.stringify(strip(fresh)) === JSON.stringify(strip(view));
     view = fresh;
-    showTrouble(fresh.trouble ? "disk_now" : "");
+    showTrouble(fresh.trouble ? "disk_now" : fresh.blind ? "blind" : "");
     if (!same) draw();
   } catch (error) {
     showTrouble(error.message);

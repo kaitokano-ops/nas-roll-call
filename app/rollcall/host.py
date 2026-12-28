@@ -17,6 +17,7 @@ import threading
 import time
 
 MAX_BYTES = 4 * 1024 * 1024
+PIECE = 64 * 1024
 SAFE_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 
@@ -65,9 +66,20 @@ class Host:
     # -- files ----------------------------------------------------------------
 
     def read_text(self, path):
+        """The text of a small file, read piece by piece.
+
+        Linux gives nothing at all from /proc/sys to a program that asks for 4 MB
+        or more at once, and the number of the present start is in there.
+        """
+        text = b""
         try:
-            with open(path, "rb") as handle:
-                return handle.read(MAX_BYTES).decode("utf-8", "replace")
+            with open(path, "rb", buffering=0) as handle:
+                while len(text) < MAX_BYTES:
+                    piece = handle.read(PIECE)
+                    if not piece:
+                        break
+                    text += piece
+            return text.decode("utf-8", "replace")
         except OSError as error:
             raise Unreadable(_why(error), path) from None
 

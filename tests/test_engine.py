@@ -288,6 +288,10 @@ class Life(unittest.TestCase):
         self.engine.look()
         self.restart()
         self.assertIsNone(self.engine.view()["call"])
+        self.assertTrue(self.engine.view()["blind"], "the page must say that restarts go unseen")
+        del self.host.nas["broken"]["/proc/sys/kernel/random/boot_id"]
+        self.engine.look()
+        self.assertFalse(self.engine.view()["blind"])
 
     def test_a_list_saved_by_hand_shortly_before_wins(self):
         self.engine.look()

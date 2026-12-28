@@ -1,6 +1,8 @@
 """Does the app read the NAS correctly, and does it admit what it cannot read?"""
 
 import copy
+import errno
+import io
 import json
 import os
 import tempfile
@@ -197,6 +199,20 @@ class RealFolders(unittest.TestCase):
             found = Host("/tmp").folders("/Volume1")
         self.assertEqual(found, ["caf\\xe9"])
         json.dumps(found).encode("ascii")
+
+    def test_small_files_are_read_in_pieces(self):
+        # Linux refuses /proc/sys to a program that asks for 4 MB or more at once.
+        text, asked = b"0123456789" * 30000, []
+
+        class Kernel(io.BytesIO):
+            def read(self, size=-1):
+                asked.append(size)
+                if size < 0 or size >= 4 * 1024 * 1024:
+                    raise OSError(errno.ENOMEM, "Cannot allocate memory")
+                return super().read(size)
+        with unittest.mock.patch("builtins.open", lambda *_, **__: Kernel(text)):
+            self.assertEqual(Host("/tmp").read_text("/proc/sys/kernel/random/boot_id"), text.decode())
+        self.assertLessEqual(max(asked), 1024 * 1024)
 
     def test_ordinary_names_and_links(self):
         with tempfile.TemporaryDirectory(prefix="nrc-") as folder:
