@@ -12,11 +12,12 @@ jobs:
   python:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.10", "3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: python3 tools/site.py
@@ -28,12 +29,13 @@ jobs:
   # volume of its own like on TOS. This is not a TOS system.
   linux:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - {runner: ubuntu-latest, platform: x86_64}
           - {runner: ubuntu-24.04-arm, platform: aarch64}
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 tools/build.py
-      - run: sudo bash tools/linux_test.sh dist/nas-roll-call_${{ matrix.platform }}.deb
+      - run: sudo GITHUB_ACTIONS=true bash tools/linux_test.sh dist/nas-roll-call_${{ matrix.platform }}.deb

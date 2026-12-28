@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs, uses, updates and removes the package on a throwaway Linux with systemd.
 # It changes the system it runs on (accounts, /Volume1, /var/api), so it only runs on
-# a build machine:  sudo bash tools/linux_test.sh dist/nas-roll-call_x86_64.deb
+# a build machine:  sudo GITHUB_ACTIONS=true bash tools/linux_test.sh dist/nas-roll-call_x86_64.deb
 set -u
 [ "${GITHUB_ACTIONS:-}" = "true" ] || { echo "only for a throwaway build machine"; exit 2; }
 
